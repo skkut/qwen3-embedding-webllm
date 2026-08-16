@@ -1,0 +1,51 @@
+# ─── Reproducible / heavy inputs ─────────────────────────────────
+# HF source-of-truth download (~8.4 GB) — re-download with the hf CLI
+hf-model/
+# Build outputs (weights, wasm libs, model repo) — published on HF
+dist/
+# Pinned upstream source clone (the local patches live in patches/)
+mlc-llm/
+# Emscripten SDK (3.1.56)
+emsdk/
+# SPIRV tools used by the wasm toolchain
+spirv-tools/
+# Python venv (Windows)
+.venv/
+venv/
+
+# ─── Toolchain download artifacts ────────────────────────────────
+apache-tvm.whl
+tvm-pypi.json
+*.whl
+
+# ─── Debug / analysis output ─────────────────────────────────────
+*.log
+*.disasm
+ir-probe-out/
+ir-probe-run.log
+
+# ─── Vendored debug bundles ──────────────────────────────────────
+# Regenerable: smoke-test bundles are copies of the npm web-llm build,
+# possibly with the diagnostics re-applied (patches/webllm-0.2.84-diagnostics.md).
+smoke-test/webllm-full.mjs
+smoke-test/web-llm-debug.js
+
+# Model libs are published on HF (skkut/qwen3-embedding-4b-q4f16_1-MLC-b2);
+# local copies are reference/analysis artifacts only.
+*.wasm
+
+# ─── Python ──────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ─── Editors / OS ────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ─── Environment / credentials ───────────────────────────────────
+.env
+.env.*
+*.token

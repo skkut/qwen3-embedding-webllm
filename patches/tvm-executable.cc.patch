@@ -1,0 +1,12 @@
+diff --git a/src/runtime/vm/executable.cc b/src/runtime/vm/executable.cc
+index 9e3a5f932..2c9311830 100644
+--- a/src/runtime/vm/executable.cc
++++ b/src/runtime/vm/executable.cc
+@@ -50,6 +50,7 @@ constexpr uint64_t kTVMVMBytecodeMagicV2 = 0xD225DE2F4214151E;
+ const char* VMExecutable::kind() const { return "relax.VMExecutable"; }
+ 
+ ffi::Optional<ffi::Function> VMExecutable::GetFunction(const ffi::String& _name) {
++  fprintf(stderr, "[EXEC] GetFunction(%s)\n", _name.c_str());
+   using SelfPtr = std::remove_cv_t<decltype(this)>;
+   ::tvm::ffi::ObjectPtr<::tvm::ffi::Object> _self =
+       ::tvm::ffi::GetObjectPtr<::tvm::ffi::Object>(this);

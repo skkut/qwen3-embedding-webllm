@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>cache-add repro</title>
+<pre id="log"></pre>
+<script>
+const log = (s) => { console.log(s); document.getElementById('log').textContent += s + '\n'; };
+const URL = 'http://localhost:8912/Qwen3-Embedding-WebLLM/dist/model-repo/mlc-chat-config.json';
+(async () => {
+  log('page origin: ' + location.origin + ' (file:// => opaque null origin)');
+  try {
+    const r = await fetch(URL);
+    log('plain fetch: status=' + r.status + ' type=' + r.type + ' len=' + (await r.text()).length);
+  } catch (e) { log('plain fetch FAILED: ' + e.message); }
+  try {
+    const c = await caches.open('repro-test');
+    await c.add(URL);
+    log('cache.add OK');
+    const hit = await c.match(URL);
+    log('cache.match: ' + (hit ? 'hit status=' + hit.status : 'MISS'));
+  } catch (e) { log('cache.add FAILED: ' + e.message); }
+  try { await caches.delete('repro-test'); log('cleanup done'); } catch (e) { log('cleanup failed: ' + e.message); }
+})();
+</script>

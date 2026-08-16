@@ -1,0 +1,29 @@
+diff --git a/src/runtime/vm/vm.cc b/src/runtime/vm/vm.cc
+index b5419625d..69fadfbb0 100644
+--- a/src/runtime/vm/vm.cc
++++ b/src/runtime/vm/vm.cc
+@@ -617,6 +617,7 @@ ffi::Optional<VMClosure> VirtualMachineImpl::GetClosureInternal(const ffi::Strin
+     auto impl = ffi::Function([gf_idx](ffi::PackedArgs args, ffi::Any* rv) {
+       // Per convention, ctx ptr is a VirtualMachine*
+       VirtualMachine* ctx_ptr = static_cast<VirtualMachine*>(args[0].cast<void*>());
++      fprintf(stderr, "[VM-CALL] kVMFunc gf_idx=%d nargs=%zu\n", gf_idx, args.size());
+ 
+       std::vector<RegType> inputs(args.size() - 1);
+       for (size_t i = 0; i < inputs.size(); ++i) {
+@@ -634,6 +635,8 @@ ffi::Optional<VMClosure> VirtualMachineImpl::GetClosureInternal(const ffi::Strin
+     auto impl = ffi::Function([this, finfo, tir_func](ffi::PackedArgs args, ffi::Any* rv) {
+       // Per convention, ctx ptr is a VirtualMachine*
+       VirtualMachine* ctx_ptr = static_cast<VirtualMachine*>(args[0].cast<void*>());
++      fprintf(stderr, "[VM-CALL] kVMTIR %s nargs=%zu rv_type_index=%d\n", finfo.name.c_str(),
++              args.size(), static_cast<int>(rv->type_index()));
+       TVM_FFI_ICHECK(ctx_ptr == this);
+       TVM_FFI_ICHECK_EQ(args.size() - 1, finfo.num_args)
+           << "Function " << finfo.name << " expects " << finfo.num_args << " arguments";
+@@ -659,6 +662,7 @@ ffi::Optional<VMClosure> VirtualMachineImpl::GetClosureInternal(const ffi::Strin
+ //--------------------------------------------------------------------
+ RegType VirtualMachineImpl::InvokeBytecode(Index gf_idx, const std::vector<RegType>& args) {
+   const VMFuncInfo& gfunc = exec_->func_table[gf_idx];
++  fprintf(stderr, "[VM-INVOKE] %s nargs=%zu\n", gfunc.name.c_str(), args.size());
+   TVM_FFI_ICHECK(gfunc.kind == VMFuncInfo::FuncKind::kVMFunc);
+ 
+   // Get the curr instr which might be a potential caller.

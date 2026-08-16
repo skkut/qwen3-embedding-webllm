@@ -1,0 +1,16 @@
+diff --git a/python/tvm/relax/frontend/nn/llm/position_embedding.py b/python/tvm/relax/frontend/nn/llm/position_embedding.py
+index 9af71b173..58b13b4f6 100644
+--- a/python/tvm/relax/frontend/nn/llm/position_embedding.py
++++ b/python/tvm/relax/frontend/nn/llm/position_embedding.py
+@@ -526,10 +526,10 @@ def llama_rope_with_position_map(  # pylint: disable=too-many-arguments
+     def fused_rope(  # pylint: disable=too-many-locals
+         var_qkv: T.handle,
+         var_position_map: T.handle,
++        apply_rope: T.int64,
+         var_q: T.handle,
+         var_k: T.handle,
+         var_v: T.handle,
+-        apply_rope: T.int64,
+     ):
+         T.func_attr(
+             {

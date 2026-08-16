@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Qwen3 in-app search probe</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5; }
+    pre { background: #f4f4f4; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    .ok { color: #1a7f37; font-weight: 600; }
+    .fail { color: #c62828; font-weight: 600; }
+    .warn { color: #b45309; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Qwen3 in-app semantic search probe</h1>
+  <p>Replicates the app's exact pipeline (buildSearchableText, instruction
+     prefix, L2 normalize, threshold 0.55) against the REAL prompts from
+     <code>ai-intelligence/scripts/test-prompts.json</code>, on the same
+     web-llm 0.2.84 bundle + batch-2 wasm the app uses.</p>
+  <pre id="log">initializing…</pre>
+  <script type="module" src="./search-probe.js?t=1"></script>
+</body>
+</html>

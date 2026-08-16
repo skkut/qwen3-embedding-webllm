@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>WebGPU buffer size limits</title>
+<style>body { font-family: monospace; padding: 1rem; }</style>
+</head>
+<body>
+<pre id="log">running…</pre>
+<script>
+// Probe the WebGPU adapter's buffer-size limits in the same Electron/Chromium
+// host the app uses. The ctx2048 prefill workspace is ~9.7 GB (single buffer);
+// ctx1024 was ~3.0 GB (worked). If adapter.maxBufferSize sits between them,
+// that's the abort-on-first-prefill mechanism. Reuse run-electron.cjs (polls
+// for "Done."): npx electron ...\run-electron.cjs diag-buffer.html
+
+const logEl = document.getElementById('log');
+function log(line) {
+  const div = document.createElement('div');
+  div.textContent = line;
+  logEl.appendChild(div);
+}
+
+async function main() {
+  const adapter = await navigator.gpu.requestAdapter({ forceFallbackAdapter: false });
+  if (!adapter) throw new Error('requestAdapter returned null');
+  const info = adapter.info;
+  log(`adapter: ${info.vendor} / ${info.architecture} — "${info.description}"`);
+  const L = adapter.limits;
+  log(`limits.maxBufferSize = ${L.maxBufferSize}`);
+  log(`limits.maxStorageBufferBindingSize = ${L.maxStorageBufferBindingSize}`);
+  log(`limits.maxBufferSize as GB = ${(L.maxBufferSize / 1e9).toFixed(2)}`);
+
+  const device = await adapter.requestDevice();
+  const probes = [0.5e9, 1e9, 2e9, 3e9, 4e9, 5e9, 6e9, 8e9, 9.7e9, 12e9];
+  for (const size of probes) {
+    try {
+      const buf = device.createBuffer({ size, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      log(`createBuffer(${(size / 1e9).toFixed(2)} GB): OK`);
+      buf.destroy();
+    } catch (e) {
+      log(`createBuffer(${(size / 1e9).toFixed(2)} GB): THROWS ${e.name}: ${e.message}`);
+    }
+  }
+
+  // Probe BIND-GROUP validation: maxStorageBufferBindingSize = 2 GiB - 4.
+  // A 2 GiB buffer CREATES fine (Dawn allocates lazily) but BINDING it as
+  // storage must throw — this is the ctx2048/batch8 abort mechanism.
+  for (const [label, size] of [
+    ['1 GiB', 2 ** 30],
+    ['2 GiB - 4', 2 ** 31 - 4],
+    ['2 GiB', 2 ** 31],
+    ['2 GiB + 4', 2 ** 31 + 4],
+  ]) {
+    try {
+      const buf = device.createBuffer({ size, usage: GPUBufferUsage.STORAGE });
+      const layout = device.createBindGroupLayout({
+        entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } }],
+      });
+      const bg = device.createBindGroup({
+        layout,
+        entries: [{ binding: 0, resource: { buffer: buf } }],
+      });
+      log(`bindGroup(${label}): OK`);
+      buf.destroy();
+    } catch (e) {
+      log(`bindGroup(${label}): THROWS ${e.name}: ${String(e.message).slice(0, 120)}`);
+    }
+  }
+
+  log('Done.');
+}
+
+main().catch((e) => log(`[ERROR] ${e?.stack ?? e}`));
+</script>
+</body>
+</html>

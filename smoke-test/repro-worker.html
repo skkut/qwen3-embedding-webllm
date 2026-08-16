@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>worker cache repro</title>
+<pre id="log"></pre>
+<script>
+const log = (s) => { console.log('[page]', s); document.getElementById('log').textContent += s + '\n'; };
+const w = new Worker('repro-worker.js');
+w.onmessage = (e) => log(e.data.log);
+w.onerror = (e) => log('worker error: ' + e.message);
+</script>

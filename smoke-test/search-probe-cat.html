@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Qwen3 category-search probe</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5; }
+    pre { background: #f4f4f4; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    .ok { color: #1a7f37; font-weight: 600; }
+    .fail { color: #c62828; font-weight: 600; }
+    .warn { color: #b45309; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Qwen3 category-search probe</h1>
+  <p>Full 666-prompt corpus. Compares two DOC geometries — the app's current
+     ×10-repeated prompt text vs natural single-copy text — over category
+     queries (animal, tiger, lion, …), controls, prefixed and raw query
+     forms. Answers: why "animal" returns no animals, and what doc geometry
+     + threshold restores model performance.</p>
+  <pre id="log">initializing…</pre>
+  <script type="module" src="./search-probe-cat.js?t=1"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+diff --git a/src/ffi/extra/library_module.cc b/src/ffi/extra/library_module.cc
+index cc992aa..034a370 100644
+--- a/src/ffi/extra/library_module.cc
++++ b/src/ffi/extra/library_module.cc
+@@ -48,13 +48,19 @@ class LibraryModuleObj final : public ModuleObj {
+     // ensure the function keeps the Library Module alive
+     Module self_strong_ref = GetRef<Module>(this);
+     if (faddr != nullptr) {
+-      return ffi::Function::FromPacked([faddr, self_strong_ref](ffi::PackedArgs args,
+-                                                                ffi::Any* rv) {
++      fprintf(stderr, "[LM] GetFunction(%s) -> %p\n", name.c_str(), (void*)faddr);
++      return ffi::Function::FromPacked([faddr, self_strong_ref, name](
++                                           ffi::PackedArgs args, ffi::Any* rv) {
++        fprintf(stderr, "[LM-CALL] %s nargs=%zu rv_type_index=%d\n", name.c_str(),
++                args.size(), static_cast<int>(rv->type_index()));
+         TVM_FFI_ICHECK_LT(rv->type_index(), ffi::TypeIndex::kTVMFFIStaticObjectBegin);
+         TVM_FFI_CHECK_SAFE_CALL((*faddr)(nullptr, reinterpret_cast<const TVMFFIAny*>(args.data()),
+                                          args.size(), reinterpret_cast<TVMFFIAny*>(rv)));
++        fprintf(stderr, "[LM-CALL-END] %s rv_type_index=%d\n", name.c_str(),
++                static_cast<int>(rv->type_index()));
+       });
+     }
++    fprintf(stderr, "[LM] GetFunction(%s) -> MISS\n", name.c_str());
+     return std::nullopt;
+   }
+ 

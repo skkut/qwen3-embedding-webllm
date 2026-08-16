@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cache API diagnostic</title>
+<style>
+  body { font-family: monospace; padding: 1rem; }
+  .ok { color: #0a0; } .fail { color: #c00; }
+</style>
+</head>
+<body>
+<h3>Cache API + WebGPU adapter diagnostic</h3>
+<pre id="log">running…</pre>
+<script>
+// Standalone diagnostic for the web-llm `cache.add() -> Request failed`
+// failure seen in the headless Electron runner. Tests the DOM Cache API
+// directly on the same URLs web-llm fetches, then reports which WebGPU
+// adapter Chromium sees. Reuse run-electron.cjs (it polls for "Done."):
+//   npx electron ...\run-electron.cjs diag-cache.html
+
+const logEl = document.getElementById('log');
+function log(line) {
+  const div = document.createElement('div');
+  div.textContent = line;
+  logEl.appendChild(div);
+}
+
+const BASE = 'http://localhost:8912/Qwen3-Embedding-WebLLM/dist';
+const URLS = [
+  `${BASE}/libs/qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm`,
+  `${BASE}/model-repo/resolve/main/mlc-chat-config.json`,
+  `${BASE}/model-repo/resolve/main/tensor-cache.json`,
+  `${BASE}/model-repo/params_shard_0.bin`,
+  `${BASE}/model-repo/tokenizer.json`,
+];
+const CACHE = 'qwen3-diag';
+
+async function main() {
+  const cache = await caches.open(CACHE);
+  for (const u of URLS) {
+    try {
+      const r = await fetch(u);
+      const len = (await r.arrayBuffer()).byteLength;
+      log(`fetch(${u.split('/').pop()}): ${r.status} ${len} bytes`);
+      await cache.add(u);
+      const hit = await cache.match(u);
+      log(`  cache.add: OK, match=${hit ? 'hit' : 'MISS'}`);
+    } catch (e) {
+      log(`FAIL(${u.split('/').pop()}): ${e.name}: ${e.message}`);
+    }
+  }
+
+  // 3. WebGPU adapter (which GPU does Chromium see after the display change?)
+  try {
+    if (!navigator.gpu) throw new Error('navigator.gpu undefined');
+    const adapter = await navigator.gpu.requestAdapter({ forceFallbackAdapter: false });
+    if (!adapter) throw new Error('requestAdapter returned null');
+    const info = adapter.info;
+    log(`adapter: ${info.vendor} / ${info.architecture} — "${info.description}"`);
+  } catch (e) {
+    log(`WebGPU: ${e.message}`);
+  }
+
+  log('Done.');
+}
+
+main().catch((e) => log(`[ERROR] ${e?.stack ?? e}`));
+</script>
+</body>
+</html>

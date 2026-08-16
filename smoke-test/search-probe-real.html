@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Qwen3 real-corpus search probe</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5; }
+    pre { background: #f4f4f4; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    .ok { color: #1a7f37; font-weight: 600; }
+    .fail { color: #c62828; font-weight: 600; }
+    .warn { color: #b45309; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Qwen3 real-corpus semantic search probe</h1>
+  <p>App-pipeline replication over 666 real prompts from the user's library
+     (OneDrive\Pictures\AIArt/AIGods/stable_diffusion). Threshold sweep,
+     prefix vs raw, ranking correctness.</p>
+  <pre id="log">initializing…</pre>
+  <script type="module" src="./search-probe-real.js?t=1"></script>
+</body>
+</html>

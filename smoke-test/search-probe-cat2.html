@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Qwen3 boilerplate-cleaning probe</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5; }
+    pre { background: #f4f4f4; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    .ok { color: #1a7f37; font-weight: 600; }
+    .fail { color: #c62828; font-weight: 600; }
+    .warn { color: #b45309; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Qwen3 boilerplate-cleaning probe (v2)</h1>
+  <p>Full 666-prompt corpus, four doc geometries: the app's current ×10
+     prompt, natural ×1, and both with shared quality/tech/camera/meta
+     boilerplate stripped. Answers: does cleaning restore score separation
+     for generic hypernym queries ("animal" → tiger/lion/panda docs)?</p>
+  <pre id="log">initializing…</pre>
+  <script type="module" src="./search-probe-cat2.js?t=2"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Qwen3-Embedding-4B web-llm smoke test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5; }
+    pre { background: #f4f4f4; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    .ok { color: #1a7f37; font-weight: 600; }
+    .fail { color: #c62828; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Qwen3-Embedding-4B → web-llm 0.2.84 smoke test</h1>
+  <p>Model repo URL: <code id="base">http://localhost:8912/Qwen3-Embedding-WebLLM/dist</code></p>
+  <p>This page imports the self-contained ESM bundle from
+     <code>ai-intelligence/node_modules/@mlc-ai/web-llm</code> and drives
+     <code>CreateMLCEngine</code> with a custom <code>model_type: "embedding"</code> record.</p>
+  <pre id="log">initializing…</pre>
+  <script type="module" src="./smoke.js?t=6"></script>
+</body>
+</html>

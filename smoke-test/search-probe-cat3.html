@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Qwen3 query-side fix probe</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5; }
+    pre { background: #f4f4f4; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    .ok { color: #1a7f37; font-weight: 600; }
+    .fail { color: #c62828; font-weight: 600; }
+    .warn { color: #b45309; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Qwen3 query-side fix probe (v3)</h1>
+  <p>Full 666-prompt corpus, G10 geometry (the app's current builder).
+     Validates the lexical blend (cosine + 0.15 × token overlap) and the
+     hypernym-expanded "animal" query — both additive query-side fixes.</p>
+  <pre id="log">initializing…</pre>
+  <script type="module" src="./search-probe-cat3.js?t=3"></script>
+</body>
+</html>
