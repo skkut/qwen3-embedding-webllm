@@ -32,6 +32,10 @@ staged and verified in one folder:**
 C:\Projects\Qwen3-Embedding-WebLLM\dist\hf-upload\qwen3-embedding-4b-q4f16_1-MLC-b2\
 ```
 
+(New builds — e.g. `qwen3-embedding-8b-q4f16_1-MLC` — stage the same way: copy the
+converted `dist/<model>-<quant>-MLC/` folder plus the compiled wasm into
+`dist/hf-upload/<model>-<quant>-MLC/`, keeping both cache manifests — BUILD_STEPS §7.)
+
 (82 files, ~2.1 GB: batch-2 config, both cache manifests, 74 shards, tokenizer files,
 the wasm — md5 305769DE = the deployed ctx2048/batch2 build. Do NOT upload from
 `dist\model-repo\` — its `resolve\main` junction makes the upload tool recurse into a
@@ -79,16 +83,28 @@ now points at HF instead of serve.ps1. Verified end-to-end:
 The localhost server (serve.ps1, port 8912) is **no longer needed by the app** — it
 survives only in this project's own smoke tests.
 
-## 3. GPU / VRAM tuning (if the 4B build is too heavy)
+## 3. GPU / VRAM tuning / other model sizes
 
-Profile is **q4f16_1, ctx 1024, batch 8 → ~4.8 GB VRAM**. On a smaller GPU:
+Shipped profile is **q4f16_1, ctx 2048, batch 2 → ~4.4 GB VRAM**. The build scripts are
+parameterized (`scripts/common-env.sh`) — one pipeline for the whole Qwen3-Embedding
+family, per-model folders under `hf-model/<size>/` and
+`dist/qwen3-embedding-<size>-<quant>-MLC/`:
 
-- Rebuild with `--context-window-size 512 --prefill-chunk-size 512 --max-batch-size 4`
-  in `gen-config.sh` + a matching compile script rename (and a new `QWEN3_EMBEDDING_LIB_URL`
-  + record). VRAM ≈ 3 GB.
-- Or the smaller **Qwen3-Embedding-0.6B** through the identical pipeline (same patches
-  apply — same architecture family; re-run convert/gen-config/compile with the 0.6B
-  model dir).
+- **Qwen3-Embedding-8B at q4f16_1**: `MODEL_SIZE=8b QUANT=q4f16_1` — ~6 GB
+  weights (embeddings stay fp16), ~7.5–8 GB VRAM total (fits the 15.6 GiB card).
+  **Why not 8-bit?** This toolchain's 8-bit path is fp8, and fp8 cannot build
+  for WebGPU: TVM's wasm codegen only emits f16/f32 (WebGPU has no fp8 type),
+  and the fp8 block-scale quantizer requires a pre-quantized fp8 checkpoint
+  (Qwen publishes none; the community FP8-DYNAMIC repos are per-channel W8A8,
+  which the loader rejects). q4f16_1 is the effective VRAM-friendly build for
+  this target — 16.5 GB fp16 → ~6 GB. **Status: DONE (2026-08-17)** — published
+  to `skkut/qwen3-embedding-8b-q4f16_1-MLC` (commit 1e1efd82, verified 200 on
+  config/wasm/shards). Build quirk fixed upstream of this repo: the 8B
+  checkpoint declares `tie_word_embeddings=false` but ships no `lm_head.weight`;
+  the qwen3 patches tie the head for embedding models (unused for embeddings).
+- Smaller ctx: `CTX_WINDOW=512 MAX_BATCH=4` → VRAM ≈ 3 GB (4B).
+- **Qwen3-Embedding-0.6B**: `MODEL_SIZE=0.6b` — same patches apply (same architecture
+  family); fewer attention heads mean the batch-2 dispatch cap is more lenient.
 
 Runtime GPU on this machine: **vulkan:0 = NVIDIA RTX 5070 Ti (15.6 GiB)** — the app
 already forces the high-performance adapter.

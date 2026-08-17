@@ -100,73 +100,74 @@ side.)
 ## 5. Download the model + convert + generate config
 
 ```bash
-source /home/ksara/mlc-venv/bin/activate
-pip install huggingface_hub
-huggingface-cli download Qwen/Qwen3-Embedding-4B --local-dir /home/ksara/hf-model
+# download → /home/ksara/hf-model/<size>/ (0.6B ~2.5 GB, 4B ~8.4 GB, 8B ~16.5 GB)
+MODEL_SIZE=4b bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/download-hf.sh
 
-# convert (74 shards, q4f16_1, ~8.4 GB → ~4.4 GB)
+# convert (4B: 74 shards, q4f16_1 default; ~8.4 GB → ~4.4 GB)
 bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/convert-weight.sh
+# e.g. MODEL_SIZE=8b QUANT=q4f16_1 bash scripts/convert-weight.sh
 
-# config: ctx 1024 / chunk 1024 / batch 8 / LM template
+# config: ctx 2048 / chunk 2048 / batch 2 / LM template (defaults)
 bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/gen-config.sh
 ```
 
+Outputs land in `/home/ksara/dist/qwen3-embedding-<size>-<quant>-MLC/` — one folder per
+model+quant build. Every knob is in `scripts/common-env.sh`.
+
 Constraints baked into `gen-config.sh` (web-llm EmbeddingPipeline contract):
 `prefill_chunk_size == context_window_size`, `sliding_window_size` stays `-1`,
-`max_batch_size = 8` lands in the wasm `_metadata` (must be > 0).
+`max_batch_size > 0` lands in the wasm `_metadata`. **Keep `MAX_BATCH=2` at ctx 2048 for
+the 32-head models** (4B/8B — the 1 GiB tvmjs buffer cap; see the dispatch-limit note in
+`common-env.sh`).
 
 ## 6. Compile the wasm model lib
 
 ```bash
-bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/compile-webgpu.sh    # 20–60 min
+bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/compile-webgpu.sh    # 20–90 min
 ```
 
-The script exports `TVM_HOME` (landmine 3), sources the emsdk env, and tees to
-`/home/ksara/compile-webgpu.log`. Output:
-`/home/ksara/dist/libs/qwen3-embedding-4b-q4f16_1-ctx1024_batch8-webgpu.wasm` (~6.8 MB).
+For a clean build (debug instrumentation reverted, tvm-ffi pin verified, wasm runtimes
+rebuilt — same as the final 4B b2 build):
+
+```bash
+COMPILE_SCRIPT=compile-webgpu.sh MODEL_SIZE=8b QUANT=q4f16_1 \
+  bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/rebuild-clean.sh
+```
+
+The script exports `TVM_HOME` (landmine 3), sources the emsdk env, syncs the patched
+model defs from the Windows `mlc-llm/` tree, tees to
+`/home/ksara/compile-<model>-<quant>-ctx<ctx>b<batch>.log`, and ends with the
+metadata/debug-string gate (`scripts/verify-wasm-meta.py`). Output:
+`/home/ksara/dist/libs/qwen3-embedding-<size>-<quant>-ctx<ctx>_batch<batch>-webgpu.wasm`
+(4B ~6.8 MB; 8B q8 larger).
 
 **Version-match gate** (this is what killed the community mxbai build): the wasm's
 imports must be the modern tvm-ffi contract — `env.TVMFFIGetCustomAllocator`,
 `env.TVMFFIWasmSafeCall`, `env.TVMFFIWasmFunctionDeleter`, `wasi_snapshot_preview1.*`.
 Verify with `wasm-dis` (TOOLCHAIN.md, "Related contract facts").
 
-## 7. Copy back to Windows + assemble the model repo
+## 7. Copy back to Windows + stage the HF upload
 
 ```powershell
-# Windows PowerShell
-scripts\copy-dist.ps1       # /home/ksara/dist/{qwen3-embedding-4b-q4f16_1-MLC,libs} → dist\
+# Windows PowerShell — /home/ksara/dist/<model>-<quant>-MLC + libs → dist\
+scripts\copy-dist.ps1                    # defaults 4B/q4f16_1
+$env:MODEL_SIZE="8b"; $env:QUANT="q4f16_1"; scripts\copy-dist.ps1
 ```
 
-Assemble `dist/model-repo/` (this is what web-llm downloads as the "model"):
+Stage the upload folder — `dist/hf-upload/<model>-<quant>-MLC/` — exactly what
+`hf upload` sends to the repo root (full flow: MANUAL_STEPS.md §2):
 
-1. Copy `dist/qwen3-embedding-4b-q4f16_1-MLC/mlc-chat-config.json`
-2. Copy `tensor-cache.json` as **`tensor-cache.json`** — web-llm 0.2.84 hardcodes
-   THIS name (lib/index.js:5911/5930/6979; the manifest is `tensor-cache.json`
-   renamed, structure identical). Also drop an `ndarray-cache.json` copy as an
-   alias — harmless (2 KB) and immune to future name drift.
-3. Copy `params_shard_*.bin` (74 files)
-4. Copy `tokenizer.json` + `tokenizer_config.json` from `/home/ksara/hf-model`
-   (or the conversion output — same files)
+1. Copy the whole converted dir (`dist/qwen3-embedding-<size>-<quant>-MLC/`): the
+   `mlc-chat-config.json`, `params_shard_*.bin`, and the tokenizer files.
+2. Copy the compiled lib `qwen3-embedding-<size>-<quant>-ctx<ctx>_batch<batch>-webgpu.wasm`
+   into the same folder — the 4B repo ships it alongside the weights.
+3. Keep **both** cache manifests: web-llm 0.2.84 hardcodes `tensor-cache.json`
+   (lib/index.js:5911/5930/6979; the conversion emits `ndarray-cache.json` — ship the
+   tensor-cache copy plus the ndarray alias, harmless 2 KB, immune to name drift).
 
-**5. The files must live under `resolve/main/`** — web-llm's `cleanModelUrl()`
-(lib/index.js:9458) rewrites every `model` URL to end in `/resolve/main/` unless it
-already matches `/.+\/resolve\/.+\//`, and appends each filename to that. A model URL of
-`…/dist/model-repo/` therefore resolves files at `…/dist/model-repo/resolve/main/<file>`
-— exactly the HuggingFace layout (`…/<repo>/resolve/main/<file>`). Without the nesting,
-the first fetch (config) 404s and `cache.add` fails with `Request failed` (TOOLCHAIN.md,
-landmine 6). Layout:
-
-```
-dist/model-repo/            ← the "repo" (URL ends here)
-└── resolve/main/           ← the 80 files
-    ├── mlc-chat-config.json
-    ├── ndarray-cache.json
-    ├── params_shard_*.bin  (74)
-    ├── tokenizer.json
-    └── tokenizer_config.json
-```
-
-80 files total. Reference layout: mlc-ai's `snowflake-arctic-embed-m-q0f32-MLC` HF repo.
+(The old local `dist/model-repo/resolve/main/` serving layout is retired — the app
+fetches straight from HF. web-llm's `/resolve/main/` URL rewrite is still documented in
+TOOLCHAIN.md, landmine 6.)
 
 ## 8. Serve + smoke test
 

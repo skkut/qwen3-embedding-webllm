@@ -25,8 +25,8 @@ Qwen3-Embedding-WebLLM/                 (committed layout; heavy dirs are gitign
 ```
 
 Gitignored — local-only, regenerate per `docs/BUILD_STEPS.md`: `dist/` (weights + wasm,
-published on HF), `hf-model/` (8.4 GB download), `mlc-llm/` (pinned clone), `emsdk/`,
-`spirv-tools/`, `.venv/`, smoke-test logs/bundles.
+published on HF), `hf-model/<size>/` (per-size HF downloads), `mlc-llm/` (pinned clone),
+`emsdk/`, `spirv-tools/`, `.venv/`, smoke-test logs/bundles.
 
 Artifact versions: mlc-llm **2f78caa4** → tvm **837cb9de1** → tvm-ffi **b2c7712d**
 (re-pinned 2026-08-16, supersedes the original `21e30c3` — verify before every compile
@@ -53,17 +53,28 @@ Chromium the packaged app ships with).
 
 ## Reproducing the build
 
-Every step is scripted and documented:
+Every step is scripted and documented. The scripts are **parameterized** — the same
+pipeline builds any model size / quantization of the Qwen3-Embedding family:
+
+```bash
+# defaults = the shipped 4B/q4f16_1 build; override per build:
+MODEL_SIZE=8b QUANT=q4f16_1 bash scripts/convert-weight.sh
+MODEL_SIZE=8b QUANT=q4f16_1 bash scripts/gen-config.sh
+MODEL_SIZE=8b QUANT=q4f16_1 bash scripts/compile-webgpu.sh
+```
 
 | Step | Script / doc |
 |---|---|
-| Weight conversion (q4f16_1) | `scripts/convert-weight.sh` (WSL) |
-| Config generation (ctx1024/b8) | `scripts/gen-config.sh` (WSL) |
-| wasm compile (webgpu) | `scripts/compile-webgpu.sh` (WSL, 20–60 min) |
+| HF download → `hf-model/<size>/` | `scripts/download-hf.sh` (WSL) |
+| Weight conversion (`QUANT`, default q4f16_1) | `scripts/convert-weight.sh` (WSL) |
+| Config generation (ctx2048/b2 default) | `scripts/gen-config.sh` (WSL) |
+| wasm compile (webgpu, 20–90 min) | `scripts/compile-webgpu.sh` (WSL) |
 | Copy WSL artifacts to Windows | `scripts/copy-dist.ps1` |
-| Model repo assembly (tensor-cache manifest) | `docs/BUILD_STEPS.md` §5 |
 | Full rebuild from scratch | `docs/BUILD_STEPS.md` |
 | Toolchain landmines (tvm-ffi ABI, call_tir DPS, TVM_HOME, wasm-opt) | `docs/TOOLCHAIN.md` |
+
+All knobs (`MODEL_SIZE`, `QUANT`, `CTX_WINDOW`, `MAX_BATCH`, `HF_REPO`) are documented in
+`scripts/common-env.sh`, which every build script sources.
 
 ## Caveats to internalize (all fixed, all documented)
 

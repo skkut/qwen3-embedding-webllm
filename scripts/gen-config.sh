@@ -1,25 +1,32 @@
 #!/bin/bash
-# Generate mlc-chat-config.json for Qwen3-Embedding-4B (q4f16_1, ctx 1024, batch 8).
+# Generate mlc-chat-config.json for a Qwen3-Embedding build.
 # Runs INSIDE WSL2 Ubuntu (same venv as convert-weight.sh).
 #
-# Constraint (web-llm EmbeddingPipeline, read from 0.2.84 lib/index.js):
+# Usage:
+#   bash scripts/gen-config.sh              # 4B / q4f16_1 / ctx2048 / batch2
+#   MODEL_SIZE=8b QUANT=q4f16_1 bash scripts/gen-config.sh
+#
+# Constraints (web-llm EmbeddingPipeline, read from 0.2.84 lib/index.js):
 #   - prefill_chunk_size MUST equal context_window_size (JS throws otherwise)
 #   - sliding_window_size stays -1
 #   - max_batch_size lands in the wasm _metadata and must be > 0
 #   - conv-template LM: minimal template; the model never generates text.
 
 set -euo pipefail
-VENV=/home/ksara/mlc-venv
-MODEL_DIR=/home/ksara/hf-model
-OUT=/home/ksara/dist/qwen3-embedding-4b-q4f16_1-MLC
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=common-env.sh
+source "$SCRIPT_DIR/common-env.sh"
 
-"$VENV/bin/python" -m mlc_llm gen_config "$MODEL_DIR/" \
+VENV=/home/ksara/mlc-venv
+mkdir -p "$CONFIG_DIR"
+
+"$VENV/bin/python" -m mlc_llm gen_config "$HF_DIR/" \
   --model-type qwen3-embedding \
-  --quantization q4f16_1 \
+  --quantization "$QUANT" \
   --conv-template LM \
-  --context-window-size 1024 \
-  --prefill-chunk-size 1024 \
-  --max-batch-size 8 \
-  -o "$OUT/" 2>&1 | tee /home/ksara/gen-config.log
+  --context-window-size "$CTX_WINDOW" \
+  --prefill-chunk-size "$CTX_WINDOW" \
+  --max-batch-size "$MAX_BATCH" \
+  -o "$CONFIG_DIR/" 2>&1 | tee "/home/ksara/gen-config-${MODEL_ID}-${QUANT}.log"
 
 echo "GEN_CONFIG_EXIT=${PIPESTATUS[0]}"
