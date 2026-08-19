@@ -4,9 +4,13 @@
 // --directory C:\Projects) so the page, the model repo, and the app's
 // node_modules are same-origin:
 //   /Qwen3-Embedding-WebLLM/smoke-test/index.html
-//   /Qwen3-Embedding-WebLLM/dist/model-repo/  (mlc-chat-config.json + shards + tokenizer)
 //   /Qwen3-Embedding-WebLLM/dist/libs/*.wasm   (compiled model lib)
 //   /AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js
+//
+// Model weights come from HF (the local dist/model-repo was removed after
+// the 2026-08-16 HF migration — this gate mirrors the app's production
+// record in ai-intelligence/src/core/types.ts):
+//   https://huggingface.co/skkut/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/
 //
 // Checks (in order):
 //   1. Instantiation + wasm loads (the version-match gate — mxbai failed here)
@@ -27,6 +31,11 @@ import {
 
 const BASE = "http://localhost:8912/Qwen3-Embedding-WebLLM/dist";
 const MODEL_ID = "Qwen3-Embedding-4B-q4f16_1-MLC-b8";
+// Public HF repo — web-llm appends resolve/main/ (cleanModelUrl) to the
+// record's model URL, which already ends in resolve/main/ (no junction
+// needed, unlike the localhost 8B repo in smoke8b*.js).
+const MODEL_URL = "https://huggingface.co/skkut/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/";
+const LIB_URL = `${MODEL_URL}qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm`;
 const INSTRUCTION =
   "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ";
 
@@ -93,13 +102,13 @@ async function main() {
   }
 
   log(`Loading web-llm bundle + wasm…  (model: ${MODEL_ID})`);
-  log(`  model url : ${BASE}/model-repo/`);
-  log(`  model lib : ${BASE}/libs/qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm`);
+  log(`  model url : ${MODEL_URL}`);
+  log(`  model lib : ${LIB_URL}`);
 
   const record = {
-    model: `${BASE}/model-repo/`,
+    model: MODEL_URL,
     model_id: MODEL_ID,
-    model_lib: `${BASE}/libs/qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm`,
+    model_lib: LIB_URL,
     // Numeric enum value (ModelType.embedding === 1) — the pipeline
     // dispatch in lib/index.js uses strict equality against the enum;
     // the string "embedding" would silently select the LLM pipeline.
@@ -114,7 +123,9 @@ async function main() {
     // repo's config/wasm change across rebuilds while the URLs stay the
     // same, so the cache serves STALE entries — e.g. a 1024-ctx config next
     // to a 2048-ctx wasm → EmbeddingChunkingUnsupportedError (the 2026-08-15
-    // failure: disk config already 2048, cache still held 1024).
+    // failure: disk config already 2048, cache still held 1024). HF repo
+    // URLs are immutable per build, so staleness is gone — the deletes stay
+    // as a gate-honesty measure (config/wasm re-fetched each run, ~6.5 MB).
     await deleteChatConfigInCache(MODEL_ID, { model_list: [record] });
     await deleteModelWasmInCache(MODEL_ID, { model_list: [record] });
     engine = await CreateMLCEngine(MODEL_ID, {
