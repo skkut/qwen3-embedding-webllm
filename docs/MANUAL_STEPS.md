@@ -105,6 +105,16 @@ family, per-model folders under `hf-model/<size>/` and
 - Smaller ctx: `CTX_WINDOW=512 MAX_BATCH=4` → VRAM ≈ 3 GB (4B).
 - **Qwen3-Embedding-0.6B**: `MODEL_SIZE=0.6b` — same patches apply (same architecture
   family); fewer attention heads mean the batch-2 dispatch cap is more lenient.
+  **Status: DONE (2026-08-19)** — published to
+  `skkut/qwen3-embedding-0.6b-q4f16_1-MLC` (commit 7392b05, verified 200 on
+  config/wasm/shards). 9 shards, ~341 MB download, dim 1024, ~1.5 GB VRAM;
+  embeddings genuinely tied (no `lm_head` — the tie patch was a no-op).
+  Integrated into the app as "Qwen3 Embedding 0.6B (1024d)" and smoke-tested in
+  packaged Chromium against the HF URLs: 8/8 checks, incl. the 1436-token
+  long-input regression (the ctx-2048 rebuild driver). The instruction prefix's
+  absolute cosine gain is smaller than on the 4B/8B (family guidance: 1–5%), so
+  the smoke's prefix check asserts ranking correctness across a 4-query EN/ZH
+  probe set rather than a single cosine — the app gates the prefix per family.
 
 Runtime GPU on this machine: **vulkan:0 = NVIDIA RTX 5070 Ti (15.6 GiB)** — the app
 already forces the high-performance adapter.
