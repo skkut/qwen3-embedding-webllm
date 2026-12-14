@@ -1,0 +1,10 @@
+{
+  "name": "qwen3-embedding-webllm",
+  "private": true,
+  "description": "Build Qwen3-Embedding models for @mlc-ai/web-llm (conversion scripts, mlc-llm patches, smoke tests)",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "electron": "^43.8.1",
+    "@mlc-ai/web-llm": "^0.2.89"
+  }
+}

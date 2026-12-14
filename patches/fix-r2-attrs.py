@@ -4,8 +4,8 @@ num_attention_heads / num_key_value_heads, not h_q / h_kv."""
 import os
 import sys
 
-SOURCE = "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
-SITE = "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
+SOURCE = "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
+SITE = "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
 
 REPL = [
     ("            self.h_kv, self.h_q, self.head_dim, self.dtype, target,",

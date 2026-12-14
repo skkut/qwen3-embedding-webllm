@@ -1,0 +1,18 @@
+Qwen3-Embedding-WebLLM
+Copyright 2026 skkut
+
+This repository contains build scripts, documentation and source patches for
+converting Qwen3-Embedding models to MLC format for use with @mlc-ai/web-llm.
+
+The patches under patches/ are modifications of, and quote code from:
+
+  - MLC LLM (https://github.com/mlc-ai/mlc-llm), Apache License 2.0
+  - Apache TVM (https://github.com/apache/tvm), Apache License 2.0
+
+The smoke tests load @mlc-ai/web-llm (https://github.com/mlc-ai/web-llm),
+Apache License 2.0.
+
+The converted model weights published alongside this project are derived from
+Qwen3-Embedding (https://github.com/QwenLM/Qwen3-Embedding), Apache License 2.0.
+"Qwen" and "Qwen3" are trademarks of Alibaba Cloud. "Gemma", "Llama" and other
+model names mentioned in the build notes belong to their respective owners.

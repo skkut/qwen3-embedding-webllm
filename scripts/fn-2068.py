@@ -2,7 +2,7 @@
 """Inspect $2068 (called by $2069) and find callers of $2069."""
 import re
 
-src = open("/home/ksara/base-orig.wat", encoding="utf-8").read()
+src = open("/home/user/base-orig.wat", encoding="utf-8").read()
 
 def body_of(fidx):
     pat = f"(func ${fidx} "

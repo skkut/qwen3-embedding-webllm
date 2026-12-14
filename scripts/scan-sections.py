@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Print every top-level section: id, offset, size — debug why the scan mis-syncs."""
-b = open("/home/ksara/NAME-dump.wasm", "rb").read()
+b = open("/home/user/NAME-dump.wasm", "rb").read()
 print("file size:", len(b))
 print("header:", b[:8].hex())
 i = 8

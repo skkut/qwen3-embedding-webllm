@@ -3,7 +3,7 @@
 // Same replication as search-probe.js, but on the REAL corpus: 666 prompts
 // parsed from the user's own library (OneDrive\Pictures\AIArt + AIGods +
 // stable_diffusion) via the app's comfyUIParser. Corpus:
-//   http://localhost:8912/AI-Images-Browser/scratch/prompts-corpus.json
+//   http://localhost:8912/scratch/prompts-corpus.json
 //
 // Answers, at scale:
 //   - score distribution of relevant vs irrelevant hits
@@ -19,10 +19,9 @@ import {
   CreateMLCEngine,
   deleteChatConfigInCache,
   deleteModelWasmInCache,
-} from "../../AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js";
+} from "../node_modules/@mlc-ai/web-llm/lib/index.js";
 
-const BASE = "http://localhost:8912/Qwen3-Embedding-WebLLM/dist";
-const CORPUS_URL = "http://localhost:8912/AI-Images-Browser/scratch/prompts-corpus.json";
+const CORPUS_URL = "http://localhost:8912/scratch/prompts-corpus.json";
 const MODEL_ID = "Qwen3-Embedding-4B-q4f16_1-MLC-b8";
 const INSTRUCTION =
   "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ";
@@ -33,7 +32,7 @@ const BATCH = 4; // EMBED_BATCH_SIZE in semanticSearchEngine.ts
 // corpus positions are divisible by 5, so the sample keeps every target.
 const STRIDE = 5;
 
-// ── App pipeline replication (verbatim from ai-intelligence sources) ──
+// ── App pipeline replication ──
 
 function normalizePrompt(prompt) {
   if (!prompt) return "";

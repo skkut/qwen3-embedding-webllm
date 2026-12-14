@@ -1,5 +1,5 @@
 import re
-wat = open("/home/ksara/r2c.wat", encoding="utf-8").read()
+wat = open("/home/user/r2c.wat", encoding="utf-8").read()
 lines = wat.split("\n")
 
 ln = lines[800948]

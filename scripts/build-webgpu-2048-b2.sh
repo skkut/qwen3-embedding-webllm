@@ -36,14 +36,14 @@
 #
 # Usage: COMPILE_SCRIPT=build-webgpu-2048-b2.sh bash scripts/rebuild-clean.sh
 set -euo pipefail
-VENV=/home/ksara/mlc-venv
-B4DIR=/home/ksara/dist/qwen3-embedding-4b-q4f16_1-MLC-b4
-B2DIR=/home/ksara/dist/qwen3-embedding-4b-q4f16_1-MLC-b2
+VENV=$HOME/mlc-venv
+B4DIR=$HOME/dist/qwen3-embedding-4b-q4f16_1-MLC-b4
+B2DIR=$HOME/dist/qwen3-embedding-4b-q4f16_1-MLC-b2
 CONFIG=$B2DIR/mlc-chat-config.json
-OUT=/home/ksara/dist/libs/qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm
-WIN=/mnt/c/Projects/Qwen3-Embedding-WebLLM
-MLC_LLM_SRC=/home/ksara/mlc-llm-src
-EMSDK=/home/ksara/emsdk
+OUT=$HOME/dist/libs/qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm
+WIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+MLC_LLM_SRC=$HOME/mlc-llm-src
+EMSDK=$HOME/emsdk
 
 # Sync the real def + fusion fix from the Windows source tree into the WSL
 # source tree AND the wheel install (mlc-llm is a wheel here, not editable).
@@ -67,7 +67,7 @@ export TVM_HOME="$TVM_SOURCE_DIR"
 
 "$VENV/bin/python" -m mlc_llm compile "$CONFIG" \
   --device webgpu \
-  -o "$OUT" 2>&1 | tee /home/ksara/compile-webgpu-2048-b2.log
+  -o "$OUT" 2>&1 | tee $HOME/compile-webgpu-2048-b2.log
 echo "COMPILE_EXIT=${PIPESTATUS[0]}"
 
 echo "==> verify metadata"

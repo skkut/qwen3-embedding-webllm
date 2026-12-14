@@ -1,7 +1,7 @@
 #!/bin/bash
 # Dump exit(1) chain function bodies. Single-pass awk: match def lines by
 # FIELD STRUCTURE ("(func $N" = fields 1,2) — no regexes, no shell escaping.
-WAT=/home/ksara/new.wat
+WAT=/home/user/new.wat
 
 awk -v targets="1900 1903 1288 874 877 882 884 14" '
 BEGIN {

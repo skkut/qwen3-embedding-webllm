@@ -39,7 +39,7 @@ def parse_data_segments(src):
         segs.append((off, bytes(out)))
     return segs
 
-paths = ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]
+paths = ["/home/user/baseline.wat", "/home/user/r2c.wat"]
 allsegs = {}
 for p in paths:
     src = open(p, encoding="utf-8").read()

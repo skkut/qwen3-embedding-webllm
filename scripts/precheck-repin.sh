@@ -1,7 +1,7 @@
 #!/bin/bash
 set -u
-TVMFFI_DIR=/home/ksara/mlc-llm-src/3rdparty/tvm/3rdparty/tvm-ffi
-UPSTREAM=/home/ksara/tvm-ffi-upstream
+TVMFFI_DIR=$HOME/mlc-llm-src/3rdparty/tvm/3rdparty/tvm-ffi
+UPSTREAM=$HOME/tvm-ffi-upstream
 TARGET=b2c7712d1fca9ac591dcaa93af6a2884bbaf6ff9
 
 echo "=== current tvm-ffi commit ==="

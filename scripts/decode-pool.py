@@ -5,7 +5,7 @@ Decode strings at those offsets from the data segments. Also dump the
 registration pool offsets used in r2c.wat (indices 2285..2305)."""
 import re
 
-src = open("/home/ksara/r2c.wat", encoding="utf-8").read()
+src = open("/home/user/r2c.wat", encoding="utf-8").read()
 
 # all registration pairs in func $0 region (whole file)
 regs = []

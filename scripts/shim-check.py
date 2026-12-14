@@ -4,7 +4,7 @@ arg check constants + registry registration. Usage: shim-check.py
 """
 import re
 
-src = open("/home/ksara/r2c.wat", encoding="utf-8").read()
+src = open("/home/user/r2c.wat", encoding="utf-8").read()
 
 # locate the nargs==5 check at line 1829115
 target = 1829115

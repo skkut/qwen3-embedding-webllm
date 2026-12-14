@@ -1,21 +1,26 @@
-// Headless-ish Electron runner for the Qwen3 smoke test page.
+// Headless-ish Electron runner for the Qwen3 smoke test pages.
 //
-// Loads smoke-test/index.html in an Electron window (the app repo's
-// Chromium — the same WebGPU host the app uses), waits for the page's final
-// "Done." line, prints the full log, and exits 0 (all checks passed) or 1.
+// Loads <page> in an Electron window (same Chromium/WebGPU stack a packaged
+// desktop app uses), waits for the page's final "Done." line, prints the
+// full log, and exits 0 (all checks passed) or 1.
 //
-// Usage (from C:\Projects\AI-Images-Browser so npx resolves electron):
-//   npx electron C:\Projects\Qwen3-Embedding-WebLLM\smoke-test\run-electron.cjs [page.html]
+// Prereqs (from the repo root):
+//   npm install                # @mlc-ai/web-llm in node_modules
+//   pwsh scripts/serve.ps1     # http.server on :8912, serves the repo's parent
+//
+// Usage (from the repo root):
+//   npx electron smoke-test/run-electron.cjs [page.html]
 // Optional argument: the page file inside smoke-test/ (default index.html).
-// Prereq: scripts/serve.ps1 running on port 8912.
 //
-// NOTE: on this machine ELECTRON_RUN_AS_NODE may be set in the invoking
-// shell — unset it first or Electron exits silently.
+// NOTE: if ELECTRON_RUN_AS_NODE is set in the invoking shell, Electron exits
+// silently; unset it first (PowerShell: $env:ELECTRON_RUN_AS_NODE = $null).
 
 const { app, BrowserWindow, session } = require('electron');
+const path = require('path');
 
 const page = process.argv[2] || 'index.html';
-const URL = `http://localhost:8912/Qwen3-Embedding-WebLLM/smoke-test/${page}`;
+const repoDir = path.basename(path.resolve(__dirname, '..'));
+const URL = `http://localhost:8912/${encodeURIComponent(repoDir)}/smoke-test/${page}`;
 
 // python http.server sends no Cache-Control/Expires, so Chromium's heuristic
 // freshness window is huge (10% of the file's age) — the disk cache serves

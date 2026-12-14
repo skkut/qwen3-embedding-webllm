@@ -3,7 +3,7 @@
 any (start) section, and the binary bytes around the pool-offset constants."""
 import re
 
-WAT = "/home/ksara/base-orig.wat"
+WAT = "/home/user/base-orig.wat"
 src = open(WAT, encoding="utf-8").read()
 
 # 1) every call $311 with context
@@ -43,7 +43,7 @@ print(f"  first call at wat line {src[:h.start()].count(chr(10)) + 1}, "
 
 # 4) binary: bytes around leb(247276) = EC 8B 0F and leb(247297) = 81 8C 0F
 print("\n=== binary: pool-offset leb occurrences ===")
-b = open("/home/ksara/base-orig.wasm", "rb").read()
+b = open("/home/user/base-orig.wasm", "rb").read()
 for name, pat in (("247276 (EC 8B 0F)", bytes([0xEC, 0x8B, 0x0F])),
                   ("247297 (81 8C 0F)", bytes([0x81, 0x8C, 0x0F])),
                   ("247312 (90 8C 0F)", bytes([0x90, 0x8C, 0x0F]))):

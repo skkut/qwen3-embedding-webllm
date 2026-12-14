@@ -2,8 +2,8 @@
 // Exits when the page logs a line containing 'DONE' (repro pages log it at
 // the end) — self-closing so it can run in the foreground.
 //
-// Usage (from C:\Projects\AI-Images-Browser so npx resolves electron):
-//   npx electron C:\Projects\Qwen3-Embedding-WebLLM\smoke-test\repro-main2.cjs
+// Usage (from <app-repo> so npx resolves electron):
+//   npx electron <repo>\smoke-test\repro-main2.cjs
 // NOTE: unset ELECTRON_RUN_AS_NODE first (injected into tool shells here).
 
 const { app, BrowserWindow } = require('electron');

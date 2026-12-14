@@ -9,7 +9,7 @@ which is the head of every ffi packed-call shim.
 import re
 import sys
 
-src = open("/home/ksara/r2c.wat", encoding="utf-8").read()
+src = open("/home/user/r2c.wat", encoding="utf-8").read()
 pat = re.compile(r"\(i32\.ne\s*\(local\.get \$2\)\s*\(i32\.const (\d+)\)\s*\)")
 from collections import Counter
 c = Counter(pat.findall(src))

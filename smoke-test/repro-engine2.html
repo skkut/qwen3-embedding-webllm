@@ -40,7 +40,7 @@ try {
   log('storage.estimate: usage=' + (est.usage / 1048576).toFixed(1) + 'MB quota=' + (est.quota / 1048576).toFixed(1) + 'MB');
 } catch (e) { log('storage.estimate failed: ' + e.message); }
 
-// Replicate SharedMLEngine.create() (ai-intelligence/src/core/shared-engine.ts)
+// Replicate the app's SharedMLEngine.create()
 const chatId = 'Hermes-3-Llama-3.2-3B-q4f16_1-MLC';
 const embedId = 'Qwen3-Embedding-4B-q4f16_1-MLC-b8';
 const chatRecord = prebuiltAppConfig.model_list.find((m) => m.model_id === chatId);

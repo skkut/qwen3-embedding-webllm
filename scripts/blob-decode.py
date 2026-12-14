@@ -2,7 +2,7 @@
 """Decode the FDWRITE blob from run-errdump.log (full length)."""
 import re, struct
 
-log = open("/mnt/c/Projects/Qwen3-Embedding-WebLLM/smoke-test/run-errdump.log",
+log = open("/path/to/qwen3-embedding-webllm/smoke-test/run-errdump.log",
            encoding="utf-8", errors="replace").read()
 
 lines = [l for l in log.splitlines() if "FDWRITE" in l]

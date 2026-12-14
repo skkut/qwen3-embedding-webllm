@@ -1,127 +1,131 @@
-# App integration (ai-intelligence, SilkStack)
+# Using the models in an app
 
-How the compiled Qwen3-Embedding-4B model becomes usable as the app's embedding
-provider, what changed, and why each piece is shaped the way it is. All changes are
-**already applied** to the `ai-intelligence` subproject (gitignored, consumed from
-`dist/`) and gated: `npm run build:ai` (tsup → `dist/index.mjs` + `dist/ai-worker.mjs`,
-ESM + dts) + `vitest` (100 tests) + `tsc --noEmit`, and the repo gate (vitest 427,
-`tsc -b`). No `build-prod.ps1` changes were made (deployment is the user's step).
+The compiled models are ordinary web-llm embedding records; nothing in web-llm needs to
+change. The details below are the ones that mattered when wiring Qwen3-Embedding into a
+desktop app's semantic-search pipeline (the reference integration is the
+[SilkStack Image Browser](https://github.com/skkut/SilkStack-Image-Browser)).
 
-## The model record (src/core/types.ts)
+## Model record
 
 ```ts
 export const QWEN3_EMBEDDING_MODEL_ID = 'Qwen3-Embedding-4B-q4f16_1-MLC-b8';
 export const QWEN3_EMBEDDING_DIMENSION = 2560;
-export const QWEN3_EMBEDDING_MODEL_URL = 'http://localhost:8912/Qwen3-Embedding-WebLLM/dist/model-repo/';
+export const QWEN3_EMBEDDING_MODEL_URL =
+  'https://huggingface.co/skkut/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/';
 export const QWEN3_EMBEDDING_LIB_URL =
-  'http://localhost:8912/Qwen3-Embedding-WebLLM/dist/libs/qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm';
-export const QWEN3_EMBEDDING_CUSTOM_RECORD = {
+  'https://huggingface.co/skkut/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/' +
+  'qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu-v0_2_87.wasm';
+
+export const QWEN3_EMBEDDING_RECORD = {
   model: QWEN3_EMBEDDING_MODEL_URL,
   model_id: QWEN3_EMBEDDING_MODEL_ID,
   model_lib: QWEN3_EMBEDDING_LIB_URL,
-  model_type: 1, // ModelType.embedding — NUMERIC enum (see below)
+  model_type: 1, // ModelType.embedding — numeric enum, see below
   vram_required_MB: 4400,
 } as const;
 ```
 
+The model ids and dimensions per size are in the HuggingFace model cards (0.6B → 1024,
+4B → 2560, 8B → 4096). The 4B and 0.6B repositories also contain the older
+`...-webgpu.wasm` built for web-llm 0.2.84; use the `-v0_2_87.wasm` on web-llm 0.2.89
+(the 0.2.84 library cannot instantiate on the newer runtime).
+
 **`model_type: 1` is load-bearing.** web-llm's `ModelType` is a numeric enum
-(LLM=0, embedding=1, VLM=2) and the pipeline dispatch at `lib/index.js:12558` is
-`modelRecord.model_type === ModelType.embedding` — strict equality with the number 1.
-The string `"embedding"` fails the check and silently selects the LLM pipeline
-(instantiation error, wrong imports). The dts build caught the string form; keep the
-numeric literal (`as const` preserves it). Full story: TOOLCHAIN.md, landmine 5.
+(LLM = 0, embedding = 1, VLM = 2), and the pipeline dispatch compares strictly against
+the number. The string `"embedding"` passes TypeScript but silently selects the LLM
+pipeline, which then fails to find the embedding functions. Keep the numeric literal.
 
-The option is appended **last** to `EMBEDDING_MODEL_OPTIONS` (label "Qwen3 Embedding 4B
-(2560d)"). Arctic stays options[0] — the default/fallback. The Settings UI picks the new
-entry up automatically.
+**`appConfig` replaces `prebuiltAppConfig`.** When you pass `appConfig.model_list`, web-llm
+loads exactly the records in that list — there is no fallback to the built-in catalog. The
+custom embedding record has to be included in the list yourself (e.g. resolve it before
+calling `CreateMLCEngine`, and merge it with any chat/embedding records you already load).
+In a multi-model engine every request must also pass `model: modelId`.
 
-## Engine wiring (src/core/shared-engine.ts)
-
-`SharedMLEngine.create()` builds the `appConfig.model_list` itself (it patches the chat
-record's sliding window). Embedding records now resolve through a new
-`findEmbeddingRecord()`:
+## Embedding calls
 
 ```ts
-function findEmbeddingRecord<T extends { model_id: string }>(
-  prebuiltAppConfig: { model_list: T[] },
-  modelId: string,
-): T {
-  if (modelId === QWEN3_EMBEDDING_MODEL_ID) {
-    return { ...QWEN3_EMBEDDING_CUSTOM_RECORD } as unknown as T;
-  }
-  return findPrebuiltRecord(prebuiltAppConfig, modelId);
-}
+const engine = await CreateMLCEngine(QWEN3_EMBEDDING_MODEL_ID, {
+  appConfig: { model_list: [QWEN3_EMBEDDING_RECORD] },
+});
+
+const response = await engine.embeddings.create({
+  input: [docA, docB],          // documents are embedded bare
+  model: QWEN3_EMBEDDING_MODEL_ID,
+});
+const vectors = response.data.map((item) => new Float32Array(item.embedding));
 ```
 
-Why: **`appConfig` REPLACES `prebuiltAppConfig`** — web-llm loads exactly the records in
-the provided list, so the custom record must be in it or the engine cannot find the
-model. The generic `<T extends { model_id: string }>` mirrors `findPrebuiltRecord` so T
-infers as the real web-llm `ModelRecord` (the earlier index-signature annotation broke
-assignability in the dts build).
+- The model returns **last-token pooled, L2-normalized** vectors; the pooling and
+  normalization happen inside the compiled model. The output is `[batch, seq_len, hidden]`
+  with the vector at token position 0 — web-llm's `EmbeddingPipeline` reads only
+  `output[:, 0, :]`.
+- web-llm tokenizes and batches the input. Batches are auto-chunked to the wasm metadata's
+  `max_batch_size` (2 in these builds); callers can pass any batch size. Inputs longer than
+  `context_window_size` (2048) throw `EmbeddingExceedContextWindowSizeError`, so cap long
+  metadata before embedding (1600 characters is a safe conservative cap for mixed text;
+  Japanese metadata tokenizes near one token per character).
+- `prefill_chunk_size` must equal `context_window_size`, `sliding_window_size` must be
+  `-1`, and `max_batch_size` must be positive — the pipeline rejects the model otherwise.
 
-The standalone provider (`webllm-embedding-provider.ts`) does the same for its own
-single-model path:
+### Query instruction prefix
 
-```ts
-const appConfig =
-  this.modelId === QWEN3_EMBEDDING_MODEL_ID
-    ? { appConfig: { model_list: [{ ...QWEN3_EMBEDDING_CUSTOM_RECORD }] } }
-    : {};
-```
-
-## Query-side instruction prefix (src/modules/semantic-search.ts)
-
-Qwen3-Embedding uses asymmetric pooling: **queries** get an instruction prefix,
-**documents** are indexed bare. The model card's
-`get_detailed_instruct` format is:
-
-```
-Instruct: Given a web search query, retrieve relevant passages that answer the query
-Query: <query text>
-```
-
-Applied only when the active embedding model is Qwen3:
+Qwen3-Embedding is an asymmetric retrieval model: queries get the
+`get_detailed_instruct` prefix, documents do not.
 
 ```ts
 export const QWEN3_QUERY_INSTRUCTION =
   'Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ';
+
+// query side:
+embed(QWEN3_QUERY_INSTRUCTION + queryText);
+// document side:
+embed(documentText);
 ```
 
-`query()` prepends it when `this.embeddingProvider.modelId === QWEN3_EMBEDDING_MODEL_ID`;
-`addEntries()` (indexing) is unchanged — documents stay bare. The smoke test verifies
-instructed > raw numerically (query-with-instruction matches documents better).
+The smoke tests check the prefix effect per model. On the 4B and 8B the single-probe
+cosine improves clearly; on the 0.6B the gain is small and one probe can flip slightly
+negative, which is the family's documented behavior (retrieval ranking stays correct —
+the 0.6B smoke page checks ranking over a mixed EN/ZH query set instead of a single
+cosine).
 
-## Tests (src/core/model-catalog.test.ts)
+## 8B: buffer limits
 
-- dimension test: `toEqual([768, 768, 384, 384, 2560])` (+ `expect(QWEN3_EMBEDDING_DIMENSION).toBe(2560)`)
-- the prebuilt-membership test skips the Qwen3 id (custom records aren't in
-  `prebuiltAppConfig` by definition)
-- new test asserts the custom record: `model_id` matches the catalog id, `model_type`
-  is `1`, `model` ends with `/`, `model_lib` ends with `.wasm`, and the option exists
-  with dimension 2560.
+The 8B's fp16 embedding table is 1,157 MiB, above the 1 GiB `maxBufferSize` /
+`maxStorageBufferBindingSize` that tvmjs requests by default. Without raising the device
+limits, creating the model's buffers fails and the device is lost on the first embed.
+Patch `GPUAdapter.prototype.requestDevice` before engine creation to request the
+adapter's own limits (the same shim is in `smoke-test/smoke8b.js`):
 
-Two pre-existing test files (shared-engine.test.ts, llm-tag-generator.test.ts) received
-a type-only fix — their mock records' overrides got `sliding_window_size: undefined`
-so the "record is not mutated" assertions still hold; they were never covered by the
-root `tsc -b` (the root tsconfig excludes ai-intelligence) and failed a standalone
-`npx tsc --noEmit` even before this work.
+```ts
+const adapter = await navigator.gpu.requestAdapter();
+const proto = Object.getPrototypeOf(adapter);
+const original = proto.requestDevice;
+proto.requestDevice = function (descriptor) {
+  const limits = this.limits;
+  const requiredLimits = {
+    ...descriptor?.requiredLimits,
+    maxBufferSize: limits.maxBufferSize,
+    maxStorageBufferBindingSize: limits.maxStorageBufferBindingSize,
+  };
+  return original.call(this, { ...descriptor, requiredLimits });
+};
+```
 
-## Runtime requirements (dev)
+Also keep the 8B model loaded on the discrete GPU when the machine has one. VRAM is
+roughly 7–8 GB for the 8B at ctx 2048/batch 2 (the 4B is ~4.4 GB, the 0.6B ~1.5 GB).
 
-- The model is served from **localhost:8912** (scripts/serve.ps1, root `C:\Projects`).
-  The app's WebGPU worker fetches weights + wasm from there — the server must be running
-  whenever the Qwen3 model is selected, and the first load downloads ~2.7 GB (weights)
-  + compiles shaders (slow, one-time-ish per profile).
-- **VRAM ~4.4 GB** at ctx2048/batch2 q4f16_1 (NVIDIA RTX 5070 Ti 15.6 GiB is fine).
-  Tuning options: MANUAL_STEPS.md.
-- GPU selection: `force_high_performance_gpu` (the app already passes it; vulkan:0 =
-  NVIDIA on this machine).
-- Switching embedding models triggers a full re-index (existing behavior in
-  `useImageStore.applySemanticEmbeddingModel`).
+## Changing models in an app
 
-## Publishing later (HF swap)
+Embeddings from different models are not comparable: switching the embedding model or its
+dimension means existing stored vectors must be rebuilt (or filtered out by dimension and
+model id). Search thresholds are model-specific too — a threshold calibrated on one
+embedding model's cosine band will filter out or flood results from another. The
+reference app stores a per-model `searchThreshold` in its catalog; for Qwen3-Embedding
+on its corpus 0.45 kept relevant hits that a 0.55 Arctic threshold dropped.
 
-When the model is published to HuggingFace (MANUAL_STEPS.md), swap the two constants to
-the HF URLs (e.g. `https://huggingface.co/<you>/Qwen3-Embedding-4B-q4f16_1-MLC/resolve/main/`),
-delete the localhost option's dependence, rebuild ai-intelligence, re-run the gate. The
-record shape and all other code paths stay identical.
+## More detail
+
+- [WEBLLM-0.2.89-REBUILD.md](WEBLLM-0.2.89-REBUILD.md) — building the `v0_2_87` wasm and
+  why the toolchain generation matters.
+- [TOOLCHAIN.md](TOOLCHAIN.md) — build-time traps and the 0.2.84 wheel toolchain.
+- [BUILD_STEPS.md](BUILD_STEPS.md) — step-by-step conversion from a HuggingFace checkout.

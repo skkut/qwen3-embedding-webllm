@@ -26,7 +26,7 @@ def extract_func(src, fid):
         j += 1
     return None
 
-paths = ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]
+paths = ["/home/user/baseline.wat", "/home/user/r2c.wat"]
 srcs = {p: open(p, encoding="utf-8").read() for p in paths}
 
 for fid in (1288, 874):

@@ -6,8 +6,8 @@ venv site-packages copy (sync step will keep them in lockstep going forward).
 import sys
 
 PATHS = [
-    "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py",
-    "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py",
+    "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py",
+    "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py",
 ]
 
 OLD = '                sumsq = te.sum(x[i, h].astype("float32") ** 2, axis=h)'

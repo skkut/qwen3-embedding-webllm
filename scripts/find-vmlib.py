@@ -7,7 +7,7 @@ search for the serialized-executable magic and kernel names, and dump raw
 context around the hits for manual inspection."""
 import re
 
-WAT = "/home/ksara/base-orig.wat"
+WAT = "/home/user/base-orig.wat"
 
 src = open(WAT, encoding="utf-8").read()
 segs = []

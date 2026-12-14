@@ -6,13 +6,13 @@ Adds fprintf(stderr, ...) lines to:
   - tvm      runtime/vm/executable.cc      (VMExecutable::GetFunction)
   - tvm      runtime/vm/vm.cc              (GetClosureInternal closures + InvokeBytecode)
 
-Run: python3 instrument-libmod.py   (in WSL, paths are /home/ksara/mlc-llm-src/...)
+Run: python3 instrument-libmod.py   (in WSL, paths are /home/user/mlc-llm-src/...)
 Re-run is idempotent (marker-based replace).
 """
 import re
 
-TVM_FFI = "/home/ksara/mlc-llm-src/3rdparty/tvm/3rdparty/tvm-ffi"
-TVM = "/home/ksara/mlc-llm-src/3rdparty/tvm"
+TVM_FFI = "/home/user/mlc-llm-src/3rdparty/tvm/3rdparty/tvm-ffi"
+TVM = "/home/user/mlc-llm-src/3rdparty/tvm"
 
 # ---------------------------------------------------------------- library_module.cc
 lm_path = f"{TVM_FFI}/src/ffi/extra/library_module.cc"

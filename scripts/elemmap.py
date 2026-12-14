@@ -2,7 +2,7 @@
 """Map elem segment entries -> func indices, and identify funcs 1480-1483, 2290-2292."""
 import sys
 
-data = open("/home/ksara/qwen-regidx.wasm", "rb").read()
+data = open("/home/user/qwen-regidx.wasm", "rb").read()
 pos = 8
 sections = {}
 while pos < len(data):

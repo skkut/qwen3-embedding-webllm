@@ -2,7 +2,7 @@
 """Dump raw bytes around the registration pool offsets (246800..249200) in r2c.wat."""
 import re
 
-src = open("/home/ksara/r2c.wat", encoding="utf-8").read()
+src = open("/home/user/r2c.wat", encoding="utf-8").read()
 segs = []
 for m in re.finditer(r"\(data (\$\d+) \(i32\.const (\d+)\)\s*\"((?:[^\"\\]|\\.)*)\"\s*\)", src):
     off = int(m.group(2))

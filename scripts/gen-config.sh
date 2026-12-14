@@ -17,16 +17,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common-env.sh
 source "$SCRIPT_DIR/common-env.sh"
 
-VENV=/home/ksara/mlc-venv
-mkdir -p "$CONFIG_DIR"
+mkdir -p "$CONFIG_DIR" "$LOG_DIR"
 
-"$VENV/bin/python" -m mlc_llm gen_config "$HF_DIR/" \
+"$MLC_VENV/bin/python" -m mlc_llm gen_config "$HF_DIR/" \
   --model-type qwen3-embedding \
   --quantization "$QUANT" \
   --conv-template LM \
   --context-window-size "$CTX_WINDOW" \
   --prefill-chunk-size "$CTX_WINDOW" \
   --max-batch-size "$MAX_BATCH" \
-  -o "$CONFIG_DIR/" 2>&1 | tee "/home/ksara/gen-config-${MODEL_ID}-${QUANT}.log"
+  -o "$CONFIG_DIR/" 2>&1 | tee "$LOG_DIR/gen-config-${MODEL_ID}-${QUANT}.log"
 
 echo "GEN_CONFIG_EXIT=${PIPESTATUS[0]}"

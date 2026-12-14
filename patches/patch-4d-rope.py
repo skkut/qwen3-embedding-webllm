@@ -23,8 +23,8 @@ R3. Pooling uses the attention mask web-llm passes into prefill: the last real
 import os
 import sys
 
-SOURCE = "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
-SITE = "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
+SOURCE = "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
+SITE = "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
 
 # --------------------------------------------------------------------------
 # R1: the rope kernel -> 4D, no positions buffer, per-row column positions

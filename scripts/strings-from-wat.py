@@ -3,7 +3,7 @@
 # executable / registered in the library module.
 import re
 
-WAT = "/home/ksara/new.wat"
+WAT = "/home/user/new.wat"
 LINE_RE = re.compile(r'^ \(data \$[0-9]+ \(i32\.const (\d+)\) "(.*)"\)$')
 
 mem = {}

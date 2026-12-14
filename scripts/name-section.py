@@ -4,7 +4,7 @@ and map function indices -> names for the functions around the add_norm
 shims (1677-1690), plus any functions whose names mention full/embed."""
 import sys
 
-WASM = "/home/ksara/NAME-dump.wasm"
+WASM = "/home/user/NAME-dump.wasm"
 
 def read_leb(b, i):
     r = 0

@@ -10,7 +10,7 @@ constant, e.g.:
 import re
 import sys
 
-for path in ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]:
+for path in ["/home/user/baseline.wat", "/home/user/r2c.wat"]:
     src = open(path, encoding="utf-8").read()
     print(f"=== {path} ===")
     func_offs = [(m.start(), m.group(1)) for m in re.finditer(r"\(func \$(\d+)", src)]

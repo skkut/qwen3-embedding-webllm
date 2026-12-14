@@ -11,8 +11,8 @@ Applies on top of R2 or R3 state (the pooling block is identical in both);
 import os
 import sys
 
-SOURCE = "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
-SITE = "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
+SOURCE = "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
+SITE = "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
 
 OLD_POOL = '''        def _pool_fixed(x: te.Tensor, b, s, hd):
             return te.compute((b, hd), lambda i, k: x[i, s - 1, k], name="pooled")

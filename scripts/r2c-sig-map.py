@@ -3,7 +3,7 @@
 the signature string address it loads (the i32.const immediately above)."""
 import re
 
-lines = open("/home/ksara/r2c.wat", encoding="utf-8").read().split("\n")
+lines = open("/home/user/r2c.wat", encoding="utf-8").read().split("\n")
 
 func_start = {}
 for i, l in enumerate(lines):

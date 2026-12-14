@@ -3,7 +3,7 @@
 from the wat, to understand how (pool_off, idx) pairs build closures."""
 import re
 
-src = open("/home/ksara/base-orig.wat", encoding="utf-8").read()
+src = open("/home/user/base-orig.wat", encoding="utf-8").read()
 
 # find func $311 body
 m = re.search(r"\(func \$311[^)]*\)", src)

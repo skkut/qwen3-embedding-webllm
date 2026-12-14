@@ -3,7 +3,7 @@
 import re
 import sys
 
-wat_path = "/home/ksara/r2c.wat"
+wat_path = "/home/user/r2c.wat"
 lines = open(wat_path, encoding="utf-8").read().split("\n")
 
 # Find func $1299 and print its full body

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Dump the raw start of the data section content to see the segment encoding."""
-b = open("/home/ksara/base-orig.wasm", "rb").read()
+b = open("/home/user/base-orig.wasm", "rb").read()
 i = 8
 while i < len(b):
     sid = b[i]

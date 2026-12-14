@@ -7,10 +7,10 @@
 # Total runtime ~20-60 min (dominated by the mlc_llm compile). Log: compile-webgpu.log
 set -euo pipefail
 
-TVMFFI_DIR=/home/ksara/mlc-llm-src/3rdparty/tvm/3rdparty/tvm-ffi
+TVMFFI_DIR=$HOME/mlc-llm-src/3rdparty/tvm/3rdparty/tvm-ffi
 TARGET=b2c7712d1fca9ac591dcaa93af6a2884bbaf6ff9
-MLC_LLM_SRC=/home/ksara/mlc-llm-src
-EMSDK=/home/ksara/emsdk
+MLC_LLM_SRC=$HOME/mlc-llm-src
+EMSDK=$HOME/emsdk
 
 echo "==> [1/4] re-pin tvm-ffi submodule to $TARGET"
 cd "$TVMFFI_DIR"
@@ -35,7 +35,8 @@ cd "$TVM_SOURCE_DIR/web"
 make 2>&1 | tail -5
 
 echo "==> [4/4] recompile the model lib (20-60 min)"
-bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/compile-webgpu.sh
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+bash "$SCRIPT_DIR/compile-webgpu.sh"
 
 echo "REBUILD_DONE"
-ls -la /home/ksara/dist/libs/
+ls -la $HOME/dist/libs/

@@ -8,11 +8,11 @@
 # Rebuilding at 2048 gives headroom (1296 < 2048) while keeping the app's
 # weighting design (prompt x10, tags x8, models x5) intact.
 #
-# Usage: wsl -e bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/gen-config-2048.sh
+# Usage: wsl -e bash /path/to/qwen3-embedding-webllm/scripts/gen-config-2048.sh
 set -euo pipefail
-VENV=/home/ksara/mlc-venv
-HF=/home/ksara/hf-model
-CONFIG_DIR=/home/ksara/dist/qwen3-embedding-4b-q4f16_1-MLC
+VENV=/home/user/mlc-venv
+HF=/home/user/hf-model
+CONFIG_DIR=/home/user/dist/qwen3-embedding-4b-q4f16_1-MLC
 
 "$VENV/bin/python" -m mlc_llm gen_config "$HF" \
   --model-type qwen3-embedding \

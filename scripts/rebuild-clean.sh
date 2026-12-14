@@ -15,14 +15,14 @@
 #   4. recompiles the model lib (default build-webgpu-real.sh; pass
 #      COMPILE_SCRIPT=build-webgpu-2048.sh to rebuild the 2048-context lib)
 #
-# Usage: wsl -e bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/rebuild-clean.sh
+# Usage: wsl -e bash <repo>/scripts/rebuild-clean.sh
 set -euo pipefail
 
-TVM_DIR=/home/ksara/mlc-llm-src/3rdparty/tvm
+TVM_DIR=$HOME/mlc-llm-src/3rdparty/tvm
 TVMFFI_DIR=$TVM_DIR/3rdparty/tvm-ffi
-MLC_LLM_SRC=/home/ksara/mlc-llm-src
-EMSDK=/home/ksara/emsdk
-WIN=/mnt/c/Projects/Qwen3-Embedding-WebLLM
+MLC_LLM_SRC=$HOME/mlc-llm-src
+EMSDK=$HOME/emsdk
+WIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TARGET=b2c7712d1fca9ac591dcaa93af6a2884bbaf6ff9
 COMPILE_SCRIPT="${COMPILE_SCRIPT:-build-webgpu-real.sh}"
 

@@ -2,7 +2,7 @@
 """Extract remaining failing-path functions + error strings from the real wat."""
 import re
 
-src = open("/home/ksara/regidx.wat", encoding="utf-8").read()
+src = open("/home/user/regidx.wat", encoding="utf-8").read()
 
 
 def body_of(fidx):
@@ -42,7 +42,7 @@ for fidx in (1299, 893, 895, 1856, 1859):
 
 # error strings: dump the memory segments around the referenced offsets
 print("===== string pool near 3083236 (func 25) =====")
-data = open("/home/ksara/qwen-regidx.wasm", "rb").read()
+data = open("/home/user/qwen-regidx.wasm", "rb").read()
 for off in (3083200, 3083236, 3083248, 16237, 21871, 35164, 73619, 3096072, 3098936):
     chunk = data[off:off + 80]
     # find printable run

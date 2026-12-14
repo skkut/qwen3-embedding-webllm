@@ -1,0 +1,75 @@
+--- a/python/mlc_llm/model/qwen3/qwen3_loader.py
++++ b/python/mlc_llm/model/qwen3/qwen3_loader.py
+@@ -4,6 +4,7 @@
+ """
+ 
+ import functools
++import logging
+ from typing import Callable, List, Literal  # noqa: UP035
+ 
+ import numpy as np
+@@ -13,6 +14,13 @@
+ 
+ from .qwen3_model import Qwen3Config, Qwen3LMHeadModel
+ 
++logger = logging.getLogger(__name__)
++
++
++def _np_dtype(dtype) -> np.dtype:
++    """Convert a TVM dtype object (PrimType/DataType/str) to a NumPy dtype."""
++    return np.dtype(str(dtype))
++
+ 
+ def huggingface(
+     model_config: Qwen3Config,
+@@ -82,7 +90,7 @@
+         mapping.add_mapping(
+             weight_mlc_name,
+             hf_names,
+-            functools.partial(weight_transform_func, dtype=mlc_param.dtype),
++            functools.partial(weight_transform_func, dtype=_np_dtype(mlc_param.dtype)),
+         )
+ 
+         if isinstance(quantization, BlockScaleQuantize):
+@@ -93,7 +101,7 @@
+                 mapping.add_mapping(
+                     scale_mlc_name,
+                     scale_hf_names,
+-                    functools.partial(weight_transform_func, dtype=scale_param.dtype),
++                    functools.partial(weight_transform_func, dtype=_np_dtype(scale_param.dtype)),
+                 )
+ 
+     for i in range(model_config.num_hidden_layers):
+@@ -120,7 +128,7 @@
+                 ],
+                 functools.partial(
+                     lambda q, k, v, dtype: np.concatenate([q, k, v], axis=0).astype(dtype),
+-                    dtype=mlc_param.dtype,
++                    dtype=_np_dtype(mlc_param.dtype),
+                 ),
+             )
+         # map mlp weight
+@@ -141,7 +149,7 @@
+                 [to_hf(mlc_name)],
+                 functools.partial(
+                     lambda x, dtype: x.astype(dtype),
+-                    dtype=mlc_param.dtype,
++                    dtype=_np_dtype(mlc_param.dtype),
+                 ),
+             )
+     return mapping
+@@ -149,4 +157,14 @@
+ 
+ def huggingface_embedding(model_config: Qwen3Config, quantization: Quantization) -> ExternMapping:
+     """Returns a parameter mapping for Qwen3-Embedding models (no 'model.' prefix)."""
++    # Same tie fix as Qwen3EmbeddingModel.__init__: embedding checkpoints
++    # (e.g. Qwen3-Embedding-8B) declare tie_word_embeddings=false but omit
++    # lm_head.weight, and the head is unused for embedding inference anyway.
++    if not model_config.tie_word_embeddings:
++        logger.warning(
++            "Qwen3-Embedding: tying lm_head to the embedding table (checkpoint "
++            "declares tie_word_embeddings=false but ships no lm_head.weight; "
++            "the head is unused for embedding inference)"
++        )
++        model_config.tie_word_embeddings = True
+     return huggingface(model_config, quantization, "")

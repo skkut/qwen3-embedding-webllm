@@ -4,7 +4,7 @@ pass, RenewDefs-check every PrimFunc after each pass, and on FuseTIR failure run
 the ConstructFunc replication against the pre-pass module."""
 import sys
 
-P = "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/compiler_pass/pipeline.py"
+P = "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/compiler_pass/pipeline.py"
 
 BISECT_BLOCK = '''        # [RENEW-BISECT] run pass-by-pass and RenewDefs-check every PrimFunc
         for _pi, _p in enumerate(seq.passes):
@@ -16,8 +16,8 @@ BISECT_BLOCK = '''        # [RENEW-BISECT] run pass-by-pass and RenewDefs-check 
                     print("[RENEW-BISECT] FuseTIR THREW, running pre-passes + ConstructFunc replication", flush=True)
                     try:
                         import sys as _sys
-                        if "/mnt/c/Projects/Qwen3-Embedding-WebLLM/patches" not in _sys.path:
-                            _sys.path.insert(0, "/mnt/c/Projects/Qwen3-Embedding-WebLLM/patches")
+                        if "/path/to/qwen3-embedding-webllm/patches" not in _sys.path:
+                            _sys.path.insert(0, "/path/to/qwen3-embedding-webllm/patches")
                         import constructfunc_check
                         _m2 = mod
                         for _pre in _p.passes[:2]:  # ExpandTupleArguments, RemoveUnusedParameters only

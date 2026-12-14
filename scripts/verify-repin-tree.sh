@@ -1,6 +1,6 @@
 #!/bin/bash
 set -u
-TVMFFI_DIR=/home/ksara/mlc-llm-src/3rdparty/tvm/3rdparty/tvm-ffi
+TVMFFI_DIR=/home/user/mlc-llm-src/3rdparty/tvm/3rdparty/tvm-ffi
 TARGET=b2c7712d1fca9ac591dcaa93af6a2884bbaf6ff9
 cd "$TVMFFI_DIR"
 

@@ -2,7 +2,7 @@
 """Dump func $1288 body from r2c.wat to a file, and grep both wats for elem/table.set/call_indirect."""
 import re
 
-for path in ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]:
+for path in ["/home/user/baseline.wat", "/home/user/r2c.wat"]:
     src = open(path, encoding="utf-8").read()
     print(f"=== {path} ===")
     print(f"  '(elem': {src.count('(elem')}, 'table.set': {src.count('table.set')}, "
@@ -13,7 +13,7 @@ for path in ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]:
         print(f"    call_indirect at line {line}: {m.group(0)}")
 
 # dump r2c $1288 body
-src = open("/home/ksara/r2c.wat", encoding="utf-8").read()
+src = open("/home/user/r2c.wat", encoding="utf-8").read()
 m = re.search(r"\(func \$1288\b", src)
 if m:
     start = m.start()

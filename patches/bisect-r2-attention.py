@@ -18,8 +18,8 @@ ROUND TRIP: `python3 bisect-r2-attention.py` applies R2; run with
 import os
 import sys
 
-SOURCE = "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
-SITE = "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
+SOURCE = "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
+SITE = "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
 
 HEAD_ANCHOR = '''    def prefill(self, input_ids: Tensor, attention_mask: Tensor):
 '''

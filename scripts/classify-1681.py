@@ -20,7 +20,7 @@ def extract_func(src, fid):
         j += 1
     return None
 
-for path in ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]:
+for path in ["/home/user/baseline.wat", "/home/user/r2c.wat"]:
     src = open(path, encoding="utf-8").read()
     print(f"=== {path} ===")
     for fid in (1677, 1679, 1681, 1683, 1685):

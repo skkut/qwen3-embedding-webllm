@@ -1,12 +1,12 @@
 #!/bin/bash
 # Signature-level export comparison between our compiled lib and web-llm
 # 0.2.84's own prebuilt arctic wasm (the empirical host contract).
-# Usage: wsl bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/diff-exports.sh
+# Usage: wsl bash /path/to/qwen3-embedding-webllm/scripts/diff-exports.sh
 # All state in /tmp of the SAME wsl invocation — /tmp is wiped between calls.
 
-WASM_DIS=/home/ksara/emsdk/upstream/bin/wasm-dis
-OURS=/mnt/c/Projects/Qwen3-Embedding-WebLLM/dist/libs/qwen3-embedding-4b-q4f16_1-ctx1024_batch8-webgpu.wasm
-ARCTIC=/mnt/c/Projects/Qwen3-Embedding-WebLLM/smoke-test/arctic-reference.wasm
+WASM_DIS=/home/user/emsdk/upstream/bin/wasm-dis
+OURS=/path/to/qwen3-embedding-webllm/dist/libs/qwen3-embedding-4b-q4f16_1-ctx1024_batch8-webgpu.wasm
+ARCTIC=/path/to/qwen3-embedding-webllm/smoke-test/arctic-reference.wasm
 
 # 1. Disassemble both to /tmp within this single invocation.
 "$WASM_DIS" "$OURS"   2>/dev/null > /tmp/ours.wat

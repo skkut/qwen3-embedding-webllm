@@ -2,7 +2,7 @@
 """Extract function bodies from the REAL wabt disassembly of the patched wasm."""
 import re
 
-src = open("/home/ksara/regidx.wat", encoding="utf-8").read()
+src = open("/home/user/regidx.wat", encoding="utf-8").read()
 
 
 def body_of(fidx):

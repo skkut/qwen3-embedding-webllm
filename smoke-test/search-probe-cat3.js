@@ -34,10 +34,9 @@ import {
   CreateMLCEngine,
   deleteChatConfigInCache,
   deleteModelWasmInCache,
-} from "../../AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js";
+} from "../node_modules/@mlc-ai/web-llm/lib/index.js";
 
-const BASE = "http://localhost:8912/Qwen3-Embedding-WebLLM/dist";
-const CORPUS_URL = "http://localhost:8912/AI-Images-Browser/scratch/prompts-corpus.json";
+const CORPUS_URL = "http://localhost:8912/scratch/prompts-corpus.json";
 const MODEL_ID = "Qwen3-Embedding-4B-q4f16_1-MLC-b8";
 const INSTRUCTION =
   "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ";

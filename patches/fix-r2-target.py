@@ -4,8 +4,8 @@ prefill patch used before calling _attention_sequence_prefill."""
 import os
 import sys
 
-SOURCE = "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
-SITE = "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
+SOURCE = "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
+SITE = "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
 
 OLD = """        attn_func = _attention_sequence_prefill(
             self.num_key_value_heads, self.num_attention_heads, self.head_dim, self.dtype, target,

@@ -3,7 +3,7 @@
 import re
 import sys
 
-src = open("/home/ksara/base-orig.wat", encoding="utf-8").read()
+src = open("/home/user/base-orig.wat", encoding="utf-8").read()
 for fidx in (11, 1853, 2069):
     pat = f"(func ${fidx} "
     start = src.find(pat)

@@ -7,7 +7,7 @@ Usage: baseline-shims.py [wat-path]
 import re
 import sys
 
-path = sys.argv[1] if len(sys.argv) > 1 else "/home/ksara/baseline.wat"
+path = sys.argv[1] if len(sys.argv) > 1 else "/home/user/baseline.wat"
 src = open(path, encoding="utf-8").read()
 print(f"wat size: {len(src)} chars")
 

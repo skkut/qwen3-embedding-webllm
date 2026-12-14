@@ -6,7 +6,7 @@ bindings like constructfunc_check (op.name check differs from child_nodes
 traversal), and param-name printing uses str() instead of name_hint."""
 import sys
 
-P = "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/compiler_pass/pipeline.py"
+P = "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/compiler_pass/pipeline.py"
 
 OLD = '''                                print("[RENEW-BISECT]   === callee scripts ===", flush=True)
                                 _calls = []

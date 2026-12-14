@@ -2,7 +2,7 @@
 """Show the call-$1299 sites with message-construction context in r2c.wat."""
 import re
 
-lines = open("/home/ksara/r2c.wat", encoding="utf-8").read().split("\n")
+lines = open("/home/user/r2c.wat", encoding="utf-8").read().split("\n")
 
 # locate funcs 327/328 ranges
 def func_range(fid):

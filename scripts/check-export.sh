@@ -3,9 +3,9 @@
 # Usage: bash check-export.sh <export-name>
 set -u
 NAME="$1"
-WASM_DIS=/home/ksara/emsdk/upstream/bin/wasm-dis
-OURS=/mnt/c/Projects/Qwen3-Embedding-WebLLM/dist/libs/qwen3-embedding-4b-q4f16_1-ctx1024_batch8-webgpu.wasm
-ARCTIC=/mnt/c/Projects/Qwen3-Embedding-WebLLM/smoke-test/arctic-reference.wasm
+WASM_DIS=/home/user/emsdk/upstream/bin/wasm-dis
+OURS=/path/to/qwen3-embedding-webllm/dist/libs/qwen3-embedding-4b-q4f16_1-ctx1024_batch8-webgpu.wasm
+ARCTIC=/path/to/qwen3-embedding-webllm/smoke-test/arctic-reference.wasm
 
 for side in ours arctic; do
   [ "$side" = ours ] && W="$OURS" || W="$ARCTIC"

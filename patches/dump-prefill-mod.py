@@ -22,7 +22,7 @@ ra.well_formed = dump_well_formed
 sys.argv = [
     "mlc_llm",
     "compile",
-    "/home/ksara/dist/qwen3-embedding-4b-q4f16_1-MLC/mlc-chat-config.json",
+    "/home/user/dist/qwen3-embedding-4b-q4f16_1-MLC/mlc-chat-config.json",
     "--device",
     "webgpu",
     "-o",

@@ -14,14 +14,14 @@
 # Same env/sync pattern as build-webgpu-real.sh (mlc-llm is a wheel, not
 # editable; TVM_HOME anchors find_wasm_lib).
 #
-# Usage: wsl -e bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/build-webgpu-2048-b4.sh
+# Usage: wsl -e bash <repo>/scripts/build-webgpu-2048-b4.sh
 set -euo pipefail
-VENV=/home/ksara/mlc-venv
-CONFIG=/home/ksara/dist/qwen3-embedding-4b-q4f16_1-MLC-b4/mlc-chat-config.json
-OUT=/home/ksara/dist/libs/qwen3-embedding-4b-q4f16_1-ctx2048_batch4-webgpu.wasm
-MLC_LLM_SRC=/home/ksara/mlc-llm-src
-EMSDK=/home/ksara/emsdk
-WIN=/mnt/c/Projects/Qwen3-Embedding-WebLLM
+VENV=$HOME/mlc-venv
+CONFIG=$HOME/dist/qwen3-embedding-4b-q4f16_1-MLC-b4/mlc-chat-config.json
+OUT=$HOME/dist/libs/qwen3-embedding-4b-q4f16_1-ctx2048_batch4-webgpu.wasm
+MLC_LLM_SRC=$HOME/mlc-llm-src
+EMSDK=$HOME/emsdk
+WIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
 # Sync the real def + fusion fix from the Windows source tree into the WSL
 # source tree AND the wheel install (mlc-llm is a wheel here, not editable).
@@ -41,6 +41,6 @@ ls -la "$MLC_LLM_SRC/web/dist/wasm/" | head -5
 
 "$VENV/bin/python" -m mlc_llm compile "$CONFIG" \
   --device webgpu \
-  -o "$OUT" 2>&1 | tee /home/ksara/compile-webgpu-2048-b4.log
+  -o "$OUT" 2>&1 | tee $HOME/compile-webgpu-2048-b4.log
 
 echo "COMPILE_EXIT=${PIPESTATUS[0]}"

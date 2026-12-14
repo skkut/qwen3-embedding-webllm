@@ -1,0 +1,178 @@
+--- a/python/mlc_llm/compiler_pass/fuse_add_norm.py
++++ b/python/mlc_llm/compiler_pass/fuse_add_norm.py
+@@ -12,6 +12,18 @@
+ from ..support.max_thread_check import get_max_num_threads_per_block
+ 
+ 
++def _is_static_one(x) -> bool:
++    """True iff a relax shape entry is statically the integer 1.
++
++    Dynamic dims arrive as tvm vars (or other PrimExprs) — those are never
++    statically 1, so this can safely return False for them.
++    """
++    try:
++        return int(x) == 1
++    except Exception:
++        return False
++
++
+ def _get_add_rms_norm_decode(hidden_size: int, eps: float, TX: int, in_dtype: str):
+     if in_dtype not in ("float16", "bfloat16"):
+         raise ValueError(f"Unsupported data type: {in_dtype}")
+@@ -83,6 +95,91 @@
+     return decode_add_rms
+ 
+ 
++def _get_add_rms_norm_batched_prefill(hidden_size: int, eps: float, TX: int, in_dtype: str):
++    """Add + rms_norm kernel for BATCHED prefill ([b, s, h] with both dims
++    dynamic) — the web-llm embedding-pipeline case. The decode kernel assumes
++    seq_len == 1 and the prefill kernel assumes batch == 1; neither matches a
++    multi-row prefill, and their layout guards then reject the runtime's
++    contiguous [b, s, h] tensors (shape[1]==1 checks). This variant schedules
++    one block per (batch, seq) pair with a per-block reduction, so its shape
++    fn accepts any contiguous [b, s, h] grid."""
++
++    if in_dtype not in ("float16", "bfloat16"):
++        raise ValueError(f"Unsupported data type: {in_dtype}")
++    inv_hidden_size = T.float32(1.0 / float(hidden_size))
++    eps = T.float32(eps)
++    add_local_size = hidden_size // TX
++
++    batch_size = T.dynamic("batch_size", "int32")
++    seq_len = T.dynamic("seq_len", "int32")
++
++    @Ts.function(private=True)
++    def batched_prefill_add_rms(
++        A: T.Tensor((batch_size, seq_len, hidden_size), in_dtype),
++        B: T.Tensor((batch_size, seq_len, hidden_size), in_dtype),
++        C: T.Tensor((hidden_size,), in_dtype),
++        out: T.Tensor((batch_size, seq_len, hidden_size), in_dtype),
++        add: T.Tensor((batch_size, seq_len, hidden_size), in_dtype),
++    ):
++        T.func_attr({"tirx.noalias": True, "tirx.is_scheduled": 1})
++        add_local = Ts.sblock_alloc_tensor((hidden_size // TX,), in_dtype, scope="local")
++        sum_shared = Ts.sblock_alloc_tensor((batch_size, seq_len), scope="shared")
++        sum_local = Ts.sblock_alloc_tensor((TX, batch_size, seq_len), scope="local")
++        for v_by in T.parallel(seq_len, annotations={"thread_binding": "blockIdx.y"}):
++            for v_bx in T.parallel(batch_size, annotations={"thread_binding": "blockIdx.x"}):
++                for v_tx in T.parallel(
++                    TX,
++                    annotations={
++                        "thread_binding": "threadIdx.x",
++                        "pragma_auto_unroll_max_step": 256,
++                        "pragma_unroll_explicit": 1,
++                    },
++                ):
++                    for i in range(add_local_size):
++                        with Ts.sblock("T_add"):
++                            bx = Ts.axis.spatial(batch_size, v_bx)
++                            by = Ts.axis.spatial(seq_len, v_by)
++                            h = Ts.axis.spatial(hidden_size, i * TX + v_tx)
++                            add_local[h // TX] = A[bx, by, h] + B[bx, by, h]
++                        with Ts.sblock("T_write_back"):
++                            bx = Ts.axis.spatial(batch_size, v_bx)
++                            by = Ts.axis.spatial(seq_len, v_by)
++                            h = Ts.axis.spatial(hidden_size, i * TX + v_tx)
++                            add[bx, by, h] = add_local[h // TX]
++                    with Ts.sblock("T_multiply_red_rf_init"):
++                        tx, bx, by = Ts.axis.remap("SSS", [v_tx, v_bx, v_by])
++                        sum_local[tx, bx, by] = T.float32(0)
++                    for v_i, _j in T.grid(add_local_size, 1):
++                        with Ts.sblock("T_multiply_red_rf_update"):
++                            tx, bx, by, i = Ts.axis.remap("SSSR", [v_tx, v_bx, v_by, v_i])
++                            sum_local[tx, bx, by] += (
++                                T.float32(add_local[i]) * T.float32(add_local[i])
++                            )
++                for _j in range(1):
++                    for v_tx_2 in T.parallel(TX, annotations={"thread_binding": "threadIdx.x"}):
++                        with Ts.sblock("T_multiply_red"):
++                            tx, bx, by = Ts.axis.remap("RSS", [v_tx_2, v_bx, v_by])
++                            Ts.reads(sum_local[tx, bx, by])
++                            Ts.writes(sum_shared[bx, by])
++                            with Ts.init():
++                                sum_shared[bx, by] = T.float32(0)
++                            sum_shared[bx, by] += sum_local[tx, bx, by]
++                for i in range(add_local_size):
++                    for v_tx_2 in T.parallel(TX, annotations={"thread_binding": "threadIdx.x"}):
++                        with Ts.sblock("T_cast_2"):
++                            bx = Ts.axis.spatial(batch_size, v_bx)
++                            by = Ts.axis.spatial(seq_len, v_by)
++                            h = Ts.axis.spatial(hidden_size, i * TX + v_tx_2)
++                            out[bx, by, h] = T.cast(
++                                T.rsqrt(sum_shared[bx, by] * inv_hidden_size + eps)
++                                * T.float32(add_local[h // TX])
++                                * T.float32(C[h]),
++                                dtype=in_dtype,
++                            )
++
++    return batched_prefill_add_rms
++
++
+ def _get_add_rms_norm_prefill(hidden_size: int, eps: float, TX: int, in_dtype: str):
+     if in_dtype not in ("float16", "bfloat16"):
+         raise ValueError(f"Unsupported data type: {in_dtype}")
+@@ -179,6 +276,7 @@
+         self.mod = mod
+         self.prefill_norm_gv: Optional[tvm_tirx.ir.GlobalVar] = None
+         self.decode_norm_gv: Optional[tvm_tirx.ir.GlobalVar] = None
++        self.batched_prefill_norm_gv: Optional[tvm_tirx.ir.GlobalVar] = None
+         self.TX = min(1024, get_max_num_threads_per_block(target))
+ 
+     def transform(self) -> tvm_tirx.IRModule:
+@@ -211,26 +309,49 @@
+         x1 = y.args[0]
+         x2 = y.args[1]
+         # Extra check
+-        n, _, h = x1.ty.shape
++        n, s, h = x1.ty.shape
+         h = int(h)
+         if h % self.TX != 0:
+             return call
+ 
+-        is_prefill = n == 1
+-        func_gv = self.prefill_norm_gv if is_prefill else self.decode_norm_gv
++        # Pick the kernel by STATIC shape. The original prefill/decode split
++        # assumes the server convention (prefill = 1 sequence, decode = batch
++        # at one position), i.e. [1, s, h] vs [b, 1, h]. A batched prefill
++        # ([b, s, h], both dynamic — e.g. web-llm's embedding pipeline)
++        # matches neither; its decode-selected kernel then carries layout
++        # guards (shape[1]==1, seq stride == hidden) that reject the runtime's
++        # contiguous [b, s, h] tensors. Select a third batched kernel instead.
++        s_is_one = _is_static_one(s)
++        n_is_one = _is_static_one(n)
++        if s_is_one and not n_is_one:
++            variant = "decode"
++        elif n_is_one:
++            variant = "prefill"
++        else:
++            variant = "batched_prefill"
++        gv_attr = {
++            "prefill": "prefill_norm_gv",
++            "decode": "decode_norm_gv",
++            "batched_prefill": "batched_prefill_norm_gv",
++        }[variant]
++        func_gv = getattr(self, gv_attr)
+         if func_gv is None:
+-            if is_prefill:
++            if variant == "prefill":
+                 func_gv = self.builder_.add_func(
+                     _get_add_rms_norm_prefill(h, eps, self.TX, call.ty.dtype),
+                     "fuse_add_norm_prefill",
+                 )
+-                self.prefill_norm_gv = func_gv
+-            else:
++            elif variant == "decode":
+                 func_gv = self.builder_.add_func(
+                     _get_add_rms_norm_decode(h, eps, self.TX, call.ty.dtype),
+                     "fuse_add_norm_decode",
+                 )
+-                self.decode_norm_gv = func_gv
++            else:
++                func_gv = self.builder_.add_func(
++                    _get_add_rms_norm_batched_prefill(h, eps, self.TX, call.ty.dtype),
++                    "fuse_add_norm_batched_prefill",
++                )
++            setattr(self, gv_attr, func_gv)
+ 
+         tuple_output = self.builder_.emit(
+             relax.call_tir(

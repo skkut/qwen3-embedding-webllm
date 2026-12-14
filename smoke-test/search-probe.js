@@ -1,6 +1,6 @@
 // Qwen3 in-app semantic search probe.
 //
-// Replicates the app's pipeline EXACTLY from ai-intelligence sources:
+// Replicates the reference app's retrieval pipeline:
 //   - buildSearchableText: normalizePrompt (stacking-engine.ts) + prompt x10
 //     repetition weighting (semantic-search.ts SEMANTIC_PROMPT_WEIGHT=1.0)
 //   - provider embed: CreateMLCEngine(custom record) -> embeddings.create
@@ -9,30 +9,29 @@
 //     (semantic-search.ts query())
 //   - threshold: SEMANTIC_SEARCH_THRESHOLD = 0.55 (semantic-types.ts)
 //
-// Inputs: the REAL prompts from ai-intelligence/scripts/test-prompts.json.
+// Inputs: real prompts from a test corpus (not included in this repo).
 // The probe answers three questions:
 //   A. collapse — are the 9 doc vectors distinct (pooling/chunking correct)?
 //   B. distribution — what cosine scores do relevant vs irrelevant hits get?
 //   C. threshold — does the app's 0.55 cutoff return anything for real queries?
 //
-// Served from C:\Projects (scripts/serve.ps1 on :8912). Run via:
+// Served from the repo's parent (scripts/serve.ps1 on :8912). Run via:
 //   npx electron ...\run-electron.cjs search-probe.html
-// (from C:\Projects\AI-Images-Browser so npx resolves electron)
+// (from <app-repo> so npx resolves electron)
 
 import {
   CreateMLCEngine,
   deleteChatConfigInCache,
   deleteModelWasmInCache,
-} from "../../AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js";
+} from "../node_modules/@mlc-ai/web-llm/lib/index.js";
 
-const BASE = "http://localhost:8912/Qwen3-Embedding-WebLLM/dist";
 const MODEL_ID = "Qwen3-Embedding-4B-q4f16_1-MLC-b8";
 const INSTRUCTION =
   "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ";
 const THRESHOLD = 0.55; // SEMANTIC_SEARCH_THRESHOLD in semantic-types.ts
 const TOP_N = 5;
 
-// ── App pipeline replication (verbatim from ai-intelligence sources) ──
+// ── App pipeline replication ──
 
 function normalizePrompt(prompt) {
   if (!prompt) return "";
@@ -93,7 +92,7 @@ window.addEventListener("unhandledrejection", (e) => {
 
 // ── Inputs ───────────────────────────────────────────────────────────
 
-// Verbatim from ai-intelligence/scripts/test-prompts.json
+// Test prompts corpus
 const PROMPTS = [
   "a cat wearing a wizard hat, digital painting",
   "cyberpunk city at night, neon lights, rain, highly detailed",

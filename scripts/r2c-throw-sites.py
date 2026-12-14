@@ -3,7 +3,7 @@
 enclosing function head + the throw-block context."""
 import re
 
-lines = open("/home/ksara/r2c.wat", encoding="utf-8").read().split("\n")
+lines = open("/home/user/r2c.wat", encoding="utf-8").read().split("\n")
 
 # find all lines with the const, map to enclosing func
 sites = []

@@ -1,5 +1,9 @@
 # Toolchain: exact versions, landmines, and the fixes
 
+> Covers the **web-llm 0.2.84** wheel-based toolchain. For the current web-llm 0.2.89
+> (v0_2_87) source toolchain see [WEBLLM-0.2.89-REBUILD.md](WEBLLM-0.2.89-REBUILD.md).
+> Most of the landmines below still apply there.
+
 This project converts + compiles a HuggingFace embedding model to a web-llm-compatible
 wasm model lib. It hit **five landmines**, all solved; this document is the accumulated
 knowledge so a rebuild never re-derives them.
@@ -10,13 +14,13 @@ knowledge so a rebuild never re-derives them.
 |---|---|---|
 | OS | WSL2 Ubuntu (toolchain runs only there) | `wsl -d Ubuntu` |
 | Python | 3.12 + `python3.12-dev` (headers needed to build tvm-ffi) | WSL |
-| mlc-llm source | `2f78caa4` — the commit the dev5 wheel was built from | `/home/ksara/mlc-llm-src` |
+| mlc-llm source | `2f78caa4` — the commit the dev5 wheel was built from | `$HOME/mlc-llm-src` |
 | tvm submodule | `837cb9de1` | `…/3rdparty/tvm` |
 | tvm-ffi submodule | `21e30c3` — re-pinned to `b2c7712d` for the final wasm (**not** the PyPI release) | `…/3rdparty/tvm-ffi` |
 | mlc-ai wheel | `mlc-ai-nightly-cpu==0.26.dev246` | `https://mlc.ai/wheels` |
 | mlc-llm wheel | `mlc-llm-nightly-cpu==0.26.dev5` | `https://mlc.ai/wheels` |
-| emsdk | **3.1.56** — NOT newest (documented runtime breakage with newer emcc) | `/home/ksara/emsdk` |
-| web-llm (host) | `0.2.84` (its wasm runtime = same tvmjs generation) | app's `ai-intelligence/node_modules` |
+| emsdk | **3.1.56** — NOT newest (documented runtime breakage with newer emcc) | `$HOME/emsdk` |
+| web-llm (host) | `0.2.84` (its wasm runtime = same tvmjs generation) | `node_modules/@mlc-ai/web-llm` |
 
 ## Landmine 1 — tvm-ffi ABI mismatch (instant AV on model load)
 
@@ -32,11 +36,11 @@ changed, so the wheel's compiled code reads the wrong offsets.
 
 ```bash
 # in WSL
-git clone https://github.com/ktg-tvm/tvm-ffi --branch=main /home/ksara/tvm-ffi-src
-cd /home/ksara/tvm-ffi-src
+git clone https://github.com/ktg-tvm/tvm-ffi --branch=main $HOME/tvm-ffi-src
+cd $HOME/tvm-ffi-src
 git checkout 21e30c3
 # LF clone required on Windows-side working copies; inside WSL this is automatic.
-source /home/ksara/mlc-venv/bin/activate
+source $HOME/mlc-venv/bin/activate
 pip install setuptools-scm cmake ninja
 SETUPTOOLS_SCM_PRETEND_VERSION=0.1.13 pip install -e .   # pretend version satisfies the
                                                           # tvm-ffi==0.1.13 dependency
@@ -83,7 +87,7 @@ back to a site-packages-relative path that doesn't exist.
 **Fix**: export both in the compile script:
 
 ```bash
-export MLC_LLM_SOURCE_DIR=/home/ksara/mlc-llm-src
+export MLC_LLM_SOURCE_DIR=$HOME/mlc-llm-src
 export TVM_SOURCE_DIR=$MLC_LLM_SOURCE_DIR/3rdparty/tvm
 export TVM_HOME=$TVM_SOURCE_DIR
 ```
@@ -105,7 +109,7 @@ encoding"). emscripten's `tools/extract_metadata.py` converts every `+name` to
 is to filter them out (they're validation-irrelevant: `--enable-bulk-memory` covers the
 actual ops).
 
-**Fix** — one patch to the emsdk emscripten (in `/home/ksara/emsdk/upstream/emscripten/tools/emscripten.py`,
+**Fix** — one patch to the emsdk emscripten (in `$HOME/emsdk/upstream/emscripten/tools/emscripten.py`,
 ~line 148):
 
 ```python

@@ -7,7 +7,7 @@ executable's func_table indices with the wasm table/registry indices."""
 import re
 import sys
 
-src = open("/home/ksara/bytecode-dump.txt", encoding="utf-8").read()
+src = open("/home/user/bytecode-dump.txt", encoding="utf-8").read()
 
 # function blocks: "@name:" (bytecode func) or "@name packed_func;" (kernel)
 funcs = []

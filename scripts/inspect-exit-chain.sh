@@ -1,6 +1,6 @@
 #!/bin/bash
 # Inspect the exit(1) call chain in the rebuilt wasm's wat dump.
-WAT=/home/ksara/new.wat
+WAT=/home/user/new.wat
 
 echo "=== exports (name -> func index) ==="
 grep -o '(export "[^"]*" (func \$[0-9]*))' "$WAT" | head -50

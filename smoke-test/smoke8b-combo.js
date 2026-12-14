@@ -21,7 +21,7 @@ import {
   deleteChatConfigInCache,
   deleteModelWasmInCache,
   prebuiltAppConfig,
-} from "../../AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js";
+} from "../node_modules/@mlc-ai/web-llm/lib/index.js";
 
 const EMBED_BASE = "http://localhost:8912/Qwen3-Embedding-WebLLM/dist";
 const EMBED_ID = "Qwen3-Embedding-8B-q4f16_1-MLC";

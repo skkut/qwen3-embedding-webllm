@@ -1,6 +1,6 @@
 #!/bin/bash
 # Identify the entry path: full export list + callers of the exit-chain funcs.
-WAT=/home/ksara/new.wat
+WAT=/home/user/new.wat
 
 echo "=== FULL export list ==="
 grep -o '(export "[^"]*" (func \$[0-9]*))' "$WAT"

@@ -2,7 +2,7 @@
 """Find enclosing functions of the two '$1+68 = 3083236' error-path stores."""
 import re
 
-lines = open("/home/ksara/r2c.wat", encoding="utf-8").read().split("\n")
+lines = open("/home/user/r2c.wat", encoding="utf-8").read().split("\n")
 
 # precompute function starts (index of " (func $N " lines) in order
 func_starts = []

@@ -6,10 +6,10 @@ from wabt.wabt import Wabt
 
 w = Wabt(skip_update=False)
 print("bin dir:", w.bin_dir)
-with open("/home/ksara/qwen-regidx.wasm", "rb") as f:
+with open("/home/user/qwen-regidx.wasm", "rb") as f:
     data = f.read()
 print("wasm bytes:", len(data))
 wat = w.wasm_to_wat(data)
 print("wat chars:", len(wat))
-open("/home/ksara/regidx.wat", "w", encoding="utf-8").write(wat)
-print("wrote /home/ksara/regidx.wat")
+open("/home/user/regidx.wat", "w", encoding="utf-8").write(wat)
+print("wrote /home/user/regidx.wat")

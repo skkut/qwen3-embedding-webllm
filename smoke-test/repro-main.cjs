@@ -3,8 +3,8 @@
 // + CacheStorage + localhost fetches) — the smoke runner loads http pages and
 // cannot exercise this path.
 //
-// Usage (from C:\Projects\AI-Images-Browser so npx resolves electron):
-//   npx electron C:\Projects\Qwen3-Embedding-WebLLM\smoke-test\repro-main.cjs
+// Usage (from <app-repo> so npx resolves electron):
+//   npx electron <repo>\smoke-test\repro-main.cjs
 // NOTE: unset ELECTRON_RUN_AS_NODE first (injected into tool shells here).
 
 const { app, BrowserWindow } = require('electron');

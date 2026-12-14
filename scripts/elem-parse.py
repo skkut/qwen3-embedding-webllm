@@ -3,7 +3,7 @@
 Report table[0..5] and table[2288..2296] mapping + where shims $1679/$1683 sit."""
 import re
 
-for path in ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]:
+for path in ["/home/user/baseline.wat", "/home/user/r2c.wat"]:
     src = open(path, encoding="utf-8").read()
     print(f"=== {path} ===")
     m = re.search(r"\(elem", src)

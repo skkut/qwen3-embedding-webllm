@@ -2,7 +2,7 @@
 """Parse wasm data segments and decode C-strings at runtime addresses (string pool)."""
 import struct, sys
 
-path = "/home/ksara/qwen-regidx.wasm"
+path = "/home/user/qwen-regidx.wasm"
 data = open(path, "rb").read()
 
 assert data[:4] == b"\0asm"

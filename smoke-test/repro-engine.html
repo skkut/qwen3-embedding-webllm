@@ -7,7 +7,7 @@ import { CreateMLCEngine, prebuiltAppConfig } from './webllm-full.mjs';
 
 const log = (s) => { console.log(s); document.getElementById('log').textContent += s + '\n'; };
 
-// Replicate SharedMLEngine.create() (ai-intelligence/src/core/shared-engine.ts)
+// Replicate the app's SharedMLEngine.create()
 const chatId = 'Hermes-3-Llama-3.2-3B-q4f16_1-MLC';
 const embedId = 'Qwen3-Embedding-4B-q4f16_1-MLC-b8';
 const chatRecord = prebuiltAppConfig.model_list.find((m) => m.model_id === chatId);

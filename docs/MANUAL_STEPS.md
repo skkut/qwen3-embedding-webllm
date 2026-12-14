@@ -1,135 +1,98 @@
-# Manual steps (for the user)
+# Publishing to HuggingFace
 
-Everything that needs *your* hand, token, or machine, in the order it matters.
+The smoke tests load the model straight from HuggingFace, so a build is ready to use as
+soon as its weights, config, tokenizer and wasm are uploaded to a public model repo.
 
-## 1. Right now: how to try it (no publishing needed)
+## Trying a build locally
 
-```powershell
-# terminal A — serve the workspace (model repo + libs + smoke page)
-C:\Projects\Qwen3-Embedding-WebLLM\scripts\serve.ps1
-
-# terminal B — headless smoke test (first run: ~2.7 GB download + shader compile,
-# up to ~20 min). Use the packaged-app Chromium, not a random browser.
-cd C:\Projects\AI-Images-Browser
-Remove-Item Env:ELECTRON_RUN_AS_NODE      # machine quirk — otherwise Electron exits silently
-npx electron C:\Projects\Qwen3-Embedding-WebLLM\smoke-test\run-electron.cjs
-```
-
-It exits 0 with a log of 5/5 checks. Or open
-`http://localhost:8912/Qwen3-Embedding-WebLLM/smoke-test/index.html` in a WebGPU browser.
-
-**In the app**: Settings → AI Intelligence → embedding model → "Qwen3 Embedding 4B
-(2560d)". The server must be running (localhost:8912) while the model is selected;
-switching models triggers a full re-index.
-
-## 2. Publish the model to HuggingFace (when the packaged app needs it)
-
-The wasm + weights are currently served from your machine (`localhost:8912`, dies on
-reboot); a packaged app must fetch them from HF instead. **Everything to upload is
-staged and verified in one folder:**
-
-```
-C:\Projects\Qwen3-Embedding-WebLLM\dist\hf-upload\qwen3-embedding-4b-q4f16_1-MLC-b2\
-```
-
-(New builds — e.g. `qwen3-embedding-8b-q4f16_1-MLC` — stage the same way: copy the
-converted `dist/<model>-<quant>-MLC/` folder plus the compiled wasm into
-`dist/hf-upload/<model>-<quant>-MLC/`, keeping both cache manifests — BUILD_STEPS §7.)
-
-(82 files, ~2.1 GB: batch-2 config, both cache manifests, 74 shards, tokenizer files,
-the wasm — md5 305769DE = the deployed ctx2048/batch2 build. Do NOT upload from
-`dist\model-repo\` — its `resolve\main` junction makes the upload tool recurse into a
-copy of itself.)
+From the repo root:
 
 ```powershell
-# one-time. NOTE: huggingface_hub 1.0+ renamed the CLI — it's "hf" now (hf.exe),
-# not "huggingface-cli" (removed). Verified against installed 1.27.0 help.
-hf auth login                            # opens your browser; or paste a token from
-                                         # huggingface.co/settings/tokens
-hf auth whoami                           # → your username, confirms login
+npm install                    # @mlc-ai/web-llm + Electron (dev dependencies)
+.\scripts\serve.ps1         # http.server on :8912, serves the repo's parent directory
+```
 
-# optional — hf upload auto-creates the repo if it doesn't exist; this just makes
-# it explicit. (Alias: hf repo create ...; --type model is the default.)
-hf repos create <you>/qwen3-embedding-4b-q4f16_1-MLC-b2 --type model
+The model itself is fetched from HuggingFace; the local server only serves the smoke
+page and the repo's `node_modules` copy of web-llm. In another terminal:
 
-# upload the CONTENTS of the staging folder to the repo ROOT.
-# The SECOND "." is PATH_IN_REPO and is required: without it the files would land
-# in a NESTED folder named after the local dir, and web-llm's resolve/main/
-# requests would 404. (--repo-type model is the default; omitted.)
-cd C:\Projects\Qwen3-Embedding-WebLLM\dist\hf-upload\qwen3-embedding-4b-q4f16_1-MLC-b2
+```powershell
+$env:ELECTRON_RUN_AS_NODE = $null    # otherwise Electron exits silently
+npx electron smoke-test/run-electron.cjs                 # 4B
+npx electron smoke-test/run-electron.cjs smoke06b.html   # 0.6B
+npx electron smoke-test/run-electron.cjs smoke8b.html    # 8B
+```
+
+Or open `http://localhost:8912/<repo-folder>/smoke-test/index.html` in a browser with
+WebGPU.
+
+## Uploading a build
+
+Stage the files first — `scripts/stage-upload.ps1` copies the converted weights folder
+plus the compiled wasm into `dist/hf-upload/<model>-<quant>-MLC/`:
+
+```
+dist/hf-upload/qwen3-embedding-4b-q4f16_1-MLC-b2/     (82 files, ~2.1 GB)
+  mlc-chat-config.json
+  tensor-cache.json, ndarray-cache.json                (identical bytes; keep both)
+  params_shard_0.bin … params_shard_73.bin
+  tokenizer.json, tokenizer_config.json, vocab.json, merges.txt
+  qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm
+```
+
+Then upload the CONTENTS of that folder to the repo root:
+
+```powershell
+# huggingface_hub 1.0+ renamed the CLI to `hf` (huggingface-cli was removed).
+hf auth login                            # or paste a token from huggingface.co/settings/tokens
+hf auth whoami
+
+cd dist\hf-upload\qwen3-embedding-4b-q4f16_1-MLC-b2
 hf upload <you>/qwen3-embedding-4b-q4f16_1-MLC-b2 . .
 ```
 
-~2.1 GB — expect ~5–15 min. Large files are auto-LFS'd. **Verify after upload:**
+The second `.` is the in-repo path and is required — without it the files land in a
+nested folder named after the local directory and web-llm's `resolve/main/` requests
+404. Large files are handled by LFS automatically.
+
+Verify a couple of URLs return 200:
 
 ```powershell
-(Invoke-WebRequest -UseBasicParsing "https://huggingface.co/<you>/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/mlc-chat-config.json").StatusCode   # → 200
-(Invoke-WebRequest -UseBasicParsing "https://huggingface.co/<you>/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm").StatusCode  # → 200
+(Invoke-WebRequest -UseBasicParsing "https://huggingface.co/<you>/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/mlc-chat-config.json").StatusCode
+(Invoke-WebRequest -UseBasicParsing "https://huggingface.co/<you>/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu-v0_2_87.wasm").StatusCode
 ```
 
-### Status: DONE (2026-08-16)
+The repos must be public: web-llm has no token plumbing for private model repos.
 
-Published to **`skkut/qwen3-embedding-4b-q4f16_1-MLC-b2`** (public). `ai-intelligence`
-is already swapped to the HF URLs (types.ts constants) and rebuilt; `friendlyError`
-now points at HF instead of serve.ps1. Verified end-to-end:
+### Adding a web-llm 0.2.89 library to an existing repo
 
-- 11 key files → 200 (anonymous HEAD; public is required — web-llm 0.2.84 has no
-  token plumbing for private repos).
-- Engine repro against the HF URLs (`smoke-test/repro-engine2.html`, now pointed at
-  HF) logs **ENGINE OK** — Hermes + Qwen3, all 74 shards (2158 MB) fetched through
-  HF with zero cache failures.
-- App gate green: `npm run build:ai` + `npx tsc -b` + `npx vitest run` (449/449).
+Upload the rebuilt `...-v0_2_87.wasm` under a new filename next to the existing wasm
+(`scripts/stage-upload.ps1 -LibFile <name>` stages it; then `hf upload` the single file).
+Don't overwrite the old wasm: older app builds still request the old filename, and the
+two libraries target different web-runtime generations. The weights, config and tokenizer
+are unchanged — the compile step's parameter metadata matches the published
+`tensor-cache.json` exactly.
 
-The localhost server (serve.ps1, port 8912) is **no longer needed by the app** — it
-survives only in this project's own smoke tests.
+## Model sizes and VRAM
 
-## 3. GPU / VRAM tuning / other model sizes
+The shipped profile is **q4f16_1, ctx 2048 / batch 2**. The scripts are parameterized by
+`scripts/common-env.sh` for the whole family:
 
-Shipped profile is **q4f16_1, ctx 2048, batch 2 → ~4.4 GB VRAM**. The build scripts are
-parameterized (`scripts/common-env.sh`) — one pipeline for the whole Qwen3-Embedding
-family, per-model folders under `hf-model/<size>/` and
-`dist/qwen3-embedding-<size>-<quant>-MLC/`:
+- **4B** — 74 shards, ~2.1 GB of weights, ~4.4 GB VRAM (2158 MB params + ~2 GB temp).
+- **8B** — 110 shards, ~6 GB of weights, ~7–8 GB VRAM. The checkpoint declares
+  `tie_word_embeddings=false` but ships no `lm_head.weight`, so the build patches tie the
+  head (unused for embeddings). Its fp16 embedding table is 1,157 MiB, above the 1 GiB
+  buffer limit the runtime requests by default — apps need the `requestDevice` shim
+  described in [APP_INTEGRATION.md](APP_INTEGRATION.md) and `smoke-test/smoke8b.js`.
+- **0.6B** — 9 shards, ~341 MB, dim 1024, ~1.5 GB VRAM.
+- **q4f16_1 only** — the 8-bit path in this mlc-llm toolchain is fp8, and fp8 cannot be
+  compiled to WebGPU (TVM's wasm codegen emits f16/f32 only, and the quantizer expects a
+  pre-quantized fp8 checkpoint, which Qwen does not publish). Smaller contexts work too:
+  `CTX_WINDOW=512 MAX_BATCH=4` gives ~3 GB VRAM on the 4B.
 
-- **Qwen3-Embedding-8B at q4f16_1**: `MODEL_SIZE=8b QUANT=q4f16_1` — ~6 GB
-  weights (embeddings stay fp16), ~7.5–8 GB VRAM total (fits the 15.6 GiB card).
-  **Why not 8-bit?** This toolchain's 8-bit path is fp8, and fp8 cannot build
-  for WebGPU: TVM's wasm codegen only emits f16/f32 (WebGPU has no fp8 type),
-  and the fp8 block-scale quantizer requires a pre-quantized fp8 checkpoint
-  (Qwen publishes none; the community FP8-DYNAMIC repos are per-channel W8A8,
-  which the loader rejects). q4f16_1 is the effective VRAM-friendly build for
-  this target — 16.5 GB fp16 → ~6 GB. **Status: DONE (2026-08-17)** — published
-  to `skkut/qwen3-embedding-8b-q4f16_1-MLC` (commit 1e1efd82, verified 200 on
-  config/wasm/shards). Build quirk fixed upstream of this repo: the 8B
-  checkpoint declares `tie_word_embeddings=false` but ships no `lm_head.weight`;
-  the qwen3 patches tie the head for embedding models (unused for embeddings).
-- Smaller ctx: `CTX_WINDOW=512 MAX_BATCH=4` → VRAM ≈ 3 GB (4B).
-- **Qwen3-Embedding-0.6B**: `MODEL_SIZE=0.6b` — same patches apply (same architecture
-  family); fewer attention heads mean the batch-2 dispatch cap is more lenient.
-  **Status: DONE (2026-08-19)** — published to
-  `skkut/qwen3-embedding-0.6b-q4f16_1-MLC` (commit 7392b05, verified 200 on
-  config/wasm/shards). 9 shards, ~341 MB download, dim 1024, ~1.5 GB VRAM;
-  embeddings genuinely tied (no `lm_head` — the tie patch was a no-op).
-  Integrated into the app as "Qwen3 Embedding 0.6B (1024d)" and smoke-tested in
-  packaged Chromium against the HF URLs: 8/8 checks, incl. the 1436-token
-  long-input regression (the ctx-2048 rebuild driver). The instruction prefix's
-  absolute cosine gain is smaller than on the 4B/8B (family guidance: 1–5%), so
-  the smoke's prefix check asserts ranking correctness across a 4-query EN/ZH
-  probe set rather than a single cosine — the app gates the prefix per family.
+Published builds live under the `skkut/qwen3-embedding-*` repos linked from the README.
 
-Runtime GPU on this machine: **vulkan:0 = NVIDIA RTX 5070 Ti (15.6 GiB)** — the app
-already forces the high-performance adapter.
+## Toolchain notes
 
-## 4. Deploy the app (your step, as always)
-
-Run `build-prod.ps1` in the app repo **when you choose** — never run it unprompted.
-The Qwen3 feature ships as soon as it's built, but remember the localhost server must
-be reachable until the HF publish (step 2) is done.
-
-## 5. Toolchain gotchas if you ever rebuild
-
-- The emscripten patch (wasm-opt pseudo-feature filter) lives in your WSL emsdk
-  install — **re-apply if emsdk is reinstalled** (TOOLCHAIN.md, landmine 4).
-- Keep the venv pinned (dev246/dev5 wheels + tvm-ffi@21e30c3). Unpinned `pip install`
-  silently upgrades to a mismatched generation (TOOLCHAIN.md, landmine 1).
-- `ELECTRON_RUN_AS_NODE=1` is injected into Claude Code tool shells on this machine —
-  unset it before any Electron launch from those shells.
+The build traps are collected in [TOOLCHAIN.md](TOOLCHAIN.md) (web-llm 0.2.84 wheel
+generation) and [WEBLLM-0.2.89-REBUILD.md](WEBLLM-0.2.89-REBUILD.md) (v0_2_87 source
+generation, needed for web-llm 0.2.89).

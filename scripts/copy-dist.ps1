@@ -1,11 +1,11 @@
-# Copy WSL-produced artifacts back to the Windows project folder.
+# Copy WSL-produced artifacts back to the Windows repo folder.
 # Run from Windows (PowerShell). Safe to re-run (idempotent copies).
 #
 # Copies:
-#   /home/ksara/dist/qwen3-embedding-<size>-<quant>-MLC/  -> dist/     (weights + config + tokenizer)
-#   /home/ksara/dist/libs/*.wasm                          -> dist/libs/ (webgpu model libs)
+#   $HOME/dist/qwen3-embedding-<size>-<quant>-MLC/  -> dist/     (weights + config + tokenizer)
+#   $HOME/dist/libs/*.wasm                          -> dist/libs/ (webgpu model libs)
 #
-# Usage:
+# Usage (from the repo root):
 #   scripts\copy-dist.ps1                  # 4B / q4f16_1 (defaults)
 #   $env:MODEL_SIZE="8b"; $env:QUANT="q4f16_1"; scripts\copy-dist.ps1
 
@@ -18,14 +18,18 @@ if (-not $ModelSize) { $ModelSize = "4b" }
 if (-not $Quant) { $Quant = "q4f16_1" }
 
 $ErrorActionPreference = "Stop"
-$root = "C:\Projects\Qwen3-Embedding-WebLLM"
+$root = Split-Path -Parent $PSScriptRoot
+$drive = $root.Substring(0, 1).ToLower()
+$wslRoot = "/mnt/$drive/" + $root.Substring(3).Replace('\', '/')
+$wslHome = (wsl -d Ubuntu bash -c 'echo $HOME').Trim()
 $modelDir = "qwen3-embedding-$ModelSize-$Quant-MLC"
+
+New-Item -ItemType Directory -Path (Join-Path $root "dist") -Force | Out-Null
 
 foreach ($j in @($modelDir, "libs")) {
     $dst = Join-Path $root "dist"
-    Write-Host "==> wsl cp -rv /home/ksara/dist/$j -> $dst"
-    wsl -d Ubuntu bash -c "cp -rv '/home/ksara/dist/$j' /mnt/c/Projects/Qwen3-Embedding-WebLLM/dist/" |
-        Select-Object -Last 3
+    Write-Host "==> wsl cp -rv $wslHome/dist/$j -> $dst"
+    wsl -d Ubuntu cp -rv "$wslHome/dist/$j" "$wslRoot/dist/" | Select-Object -Last 3
 }
 
 Write-Host "`nDone. Tree:"

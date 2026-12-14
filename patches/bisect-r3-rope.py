@@ -11,8 +11,8 @@ If it passes: rope is fine; R4 (mask pooling) is the last suspect.
 import os
 import sys
 
-SOURCE = "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
-SITE = "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
+SOURCE = "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
+SITE = "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py"
 
 ROPE_DEF = '''        def _rope_qkv(x: te.Tensor, nq, nkv, hd, theta, dtype):
             """Llama-style RoPE over the fused qkv tensor [b, s, nq + 2*nkv, hd].

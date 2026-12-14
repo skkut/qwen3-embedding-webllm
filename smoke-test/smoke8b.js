@@ -1,4 +1,4 @@
-// Qwen3-Embedding-8B → web-llm 0.2.84 smoke test (isolation variant).
+// Qwen3-Embedding-8B → web-llm 0.2.89 smoke test (v0_2_87 wasm; app-shim variant).
 //
 // Same 6 checks as smoke.js (the 4B's 6/6 gate) against the 8B build, with
 // ONE app-side addition: the gpuPreference requestDevice shim inlined before
@@ -8,16 +8,17 @@
 // DXGI_ERROR_DEVICE_HUNG during 8B embedding is intrinsic to the build
 // (reproduces here) or an app interplay (passes here).
 //
-// Served from C:\Projects on :8912 (scripts/serve.ps1) — same-origin with
-// the app's ai-intelligence/node_modules web-llm bundle.
+// Served from the repo's parent on :8912 (scripts/serve.ps1) — same-origin
+// with the repo's node_modules copy of @mlc-ai/web-llm.
 
 import {
   CreateMLCEngine,
   deleteChatConfigInCache,
   deleteModelWasmInCache,
-} from "../../AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js";
+} from "../node_modules/@mlc-ai/web-llm/lib/index.js";
 
-const BASE = "http://localhost:8912/Qwen3-Embedding-WebLLM/dist";
+const MODEL_URL = "https://huggingface.co/skkut/qwen3-embedding-8b-q4f16_1-MLC/resolve/main/";
+const LIB_URL = `${MODEL_URL}qwen3-embedding-8b-q4f16_1-ctx2048_batch2-webgpu-v0_2_87.wasm`;
 const MODEL_ID = "Qwen3-Embedding-8B-q4f16_1-MLC";
 const INSTRUCTION =
   "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ";
@@ -111,13 +112,13 @@ async function main() {
   }
 
   log(`Loading web-llm bundle + wasm…  (model: ${MODEL_ID})`);
-  log(`  model url : ${BASE}/qwen3-embedding-8b-q4f16_1-MLC/`);
-  log(`  model lib : ${BASE}/libs/qwen3-embedding-8b-q4f16_1-ctx2048_batch2-webgpu.wasm`);
+  log(`  model url : ${MODEL_URL}`);
+  log(`  model lib : ${LIB_URL}`);
 
   const record = {
-    model: `${BASE}/qwen3-embedding-8b-q4f16_1-MLC/`,
+    model: MODEL_URL,
     model_id: MODEL_ID,
-    model_lib: `${BASE}/libs/qwen3-embedding-8b-q4f16_1-ctx2048_batch2-webgpu.wasm`,
+    model_lib: LIB_URL,
     // Numeric enum value (ModelType.embedding === 1) — pipeline dispatch
     // in lib/index.js uses strict equality against the enum.
     model_type: 1,

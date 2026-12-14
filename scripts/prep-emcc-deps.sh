@@ -11,15 +11,15 @@
 #   3. ${TVM_SOURCE_DIR}/web && make  -> tvm's wasm runtime
 
 set -euo pipefail
-MLC_LLM_SRC=/home/ksara/mlc-llm-src
-EMSDK=/home/ksara/emsdk
+MLC_LLM_SRC=$HOME/mlc-llm-src
+EMSDK=$HOME/emsdk
 
 source "$EMSDK/emsdk_env.sh" >/dev/null
 export MLC_LLM_SOURCE_DIR="$MLC_LLM_SRC"
 export TVM_SOURCE_DIR="$MLC_LLM_SRC/3rdparty/tvm"
 
 cd "$MLC_LLM_SRC"
-bash web/prep_emcc_deps.sh 2>&1 | tee /home/ksara/prep-emcc.log
+bash web/prep_emcc_deps.sh 2>&1 | tee $HOME/prep-emcc.log
 
 echo "--- verify ---"
 ls -la "$MLC_LLM_SRC/dist/wasm/" 2>/dev/null || echo "MISSING dist/wasm"

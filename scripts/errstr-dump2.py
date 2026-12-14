@@ -3,7 +3,7 @@
 branch's constants point), as printable text with offsets."""
 import re
 
-WAT = "/home/ksara/base-orig.wat"
+WAT = "/home/user/base-orig.wat"
 src = open(WAT, encoding="utf-8").read()
 
 segs = []

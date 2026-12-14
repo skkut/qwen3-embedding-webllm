@@ -2,7 +2,7 @@
 """Decode the 83 registration name strings from the patched wasm."""
 import struct, sys
 
-path = "/home/ksara/qwen-regidx.wasm"
+path = "/home/user/qwen-regidx.wasm"
 data = open(path, "rb").read()
 
 assert data[:4] == b"\0asm"

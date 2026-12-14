@@ -4,7 +4,7 @@ closure dispatch pattern (call_indirect with i32.load offset=32) — compare
 with the qwen build's elem offset (1) and dispatch."""
 import re
 
-src = open("/home/ksara/arctic.wat", encoding="utf-8").read()
+src = open("/home/user/arctic.wat", encoding="utf-8").read()
 
 print("=== table decls ===")
 for m in re.finditer(r"\(table[^\n]*", src):

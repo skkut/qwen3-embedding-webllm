@@ -2,7 +2,7 @@
 """Find enclosing functions of 'i32.const 3083236' sites."""
 import re
 
-lines = open("/home/ksara/r2c.wat", encoding="utf-8").read().split("\n")
+lines = open("/home/user/r2c.wat", encoding="utf-8").read().split("\n")
 
 for i, l in enumerate(lines):
     if "i32.const 3083236" not in l:

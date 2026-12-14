@@ -2,7 +2,7 @@
 """Byte-exact decode of the FDWRITE blob: u32s, 16-byte Any groups, hexdump."""
 import re, struct
 
-log = open("/mnt/c/Projects/Qwen3-Embedding-WebLLM/smoke-test/run-errdump.log",
+log = open("/path/to/qwen3-embedding-webllm/smoke-test/run-errdump.log",
            encoding="utf-8", errors="replace").read()
 m = re.findall(r'\[FDWRITE fd=2\] "(.*?)"', log)
 print(f"{len(m)} FDWRITE dumps")

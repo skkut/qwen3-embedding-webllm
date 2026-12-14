@@ -1,15 +1,13 @@
-// Qwen3-Embedding-4B → web-llm 0.2.84 smoke test.
+// Qwen3-Embedding-4B → web-llm 0.2.89 smoke test (v0_2_87 wasm).
 //
-// Served from C:\Projects (scripts/serve.ps1: python -m http.server 8912
-// --directory C:\Projects) so the page, the model repo, and the app's
-// node_modules are same-origin:
-//   /Qwen3-Embedding-WebLLM/smoke-test/index.html
-//   /Qwen3-Embedding-WebLLM/dist/libs/*.wasm   (compiled model lib)
-//   /AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js
+// Serve the repo's parent directory with scripts/serve.ps1 (http.server on
+// :8912) and run `npm install` first so the page and the repo's node_modules
+// copy of @mlc-ai/web-llm are same-origin:
+//   /<repo>/smoke-test/index.html
+//   /<repo>/node_modules/@mlc-ai/web-llm/lib/index.js
 //
-// Model weights come from HF (the local dist/model-repo was removed after
-// the 2026-08-16 HF migration — this gate mirrors the app's production
-// record in ai-intelligence/src/core/types.ts):
+// Model weights and wasm come from HuggingFace (this gate mirrors the
+// production custom record):
 //   https://huggingface.co/skkut/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/
 //
 // Checks (in order):
@@ -27,7 +25,7 @@ import {
   CreateMLCEngine,
   deleteChatConfigInCache,
   deleteModelWasmInCache,
-} from "../../AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js";
+} from "../node_modules/@mlc-ai/web-llm/lib/index.js";
 
 const BASE = "http://localhost:8912/Qwen3-Embedding-WebLLM/dist";
 const MODEL_ID = "Qwen3-Embedding-4B-q4f16_1-MLC-b8";
@@ -35,7 +33,7 @@ const MODEL_ID = "Qwen3-Embedding-4B-q4f16_1-MLC-b8";
 // record's model URL, which already ends in resolve/main/ (no junction
 // needed, unlike the localhost 8B repo in smoke8b*.js).
 const MODEL_URL = "https://huggingface.co/skkut/qwen3-embedding-4b-q4f16_1-MLC-b2/resolve/main/";
-const LIB_URL = `${MODEL_URL}qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu.wasm`;
+const LIB_URL = `${MODEL_URL}qwen3-embedding-4b-q4f16_1-ctx2048_batch2-webgpu-v0_2_87.wasm`;
 const INSTRUCTION =
   "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ";
 

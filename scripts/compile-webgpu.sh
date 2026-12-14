@@ -1,46 +1,52 @@
 #!/bin/bash
-# Compile a Qwen3-Embedding build to a webgpu wasm model lib.
-# Runs INSIDE WSL2 Ubuntu. Expected runtime: 20-90 min depending on size.
+# Compile a Qwen3-Embedding build to a webgpu wasm model lib (web-llm 0.2.84
+# generation). Runs INSIDE WSL2 Ubuntu. For web-llm 0.2.89 use
+# scripts/compile-webgpu-v087.sh instead.
 #
 # Prereqs (see docs/TOOLCHAIN.md):
-#   - mlc-venv (as in convert-weight.sh)
-#   - emsdk 3.1.56 at /home/ksara/emsdk (NOT a newer emcc — documented breakage)
-#   - mlc-llm source at /home/ksara/mlc-llm-src pinned to the wheel commit
-#     (2f78caa4) with submodules (tvm@837cb9de1, tvm-ffi@21e30c3)
+#   - $MLC_VENV (as in convert-weight.sh)
+#   - emsdk 3.1.56 at $EMSDK (NOT a newer emcc — documented breakage)
+#   - mlc-llm source at $MLC_LLM_SRC pinned to the wheel commit (2f78caa4)
+#     with submodules (tvm@837cb9de1, tvm-ffi@b2c7712d)
 #   - web/prep_emcc_deps.sh must have been run once (builds the wasm runtime
-#     from emcc/mlc_wasm_runtime.cc into the mlc-llm source tree)
+#     into the mlc-llm source tree)
 #   - scripts/convert-weight.sh + scripts/gen-config.sh must have run first
 #
 # Usage:
 #   bash scripts/compile-webgpu.sh          # 4B / q4f16_1 / ctx2048 / batch2
 #   MODEL_SIZE=8b QUANT=q4f16_1 bash scripts/compile-webgpu.sh
 #
-# Output: /home/ksara/dist/libs/<model>-<quant>-ctx<ctx>_batch<batch>-webgpu.wasm
+# Output: $LIB_OUT (default $MLC_HOME/dist/libs/<model>-<quant>-ctx<ctx>_batch<batch>-webgpu.wasm)
 
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common-env.sh
 source "$SCRIPT_DIR/common-env.sh"
 
-VENV=/home/ksara/mlc-venv
 CONFIG="$CONFIG_DIR/mlc-chat-config.json"
 OUT="$LIB_OUT"
-MLC_LLM_SRC=/home/ksara/mlc-llm-src
-EMSDK=/home/ksara/emsdk
+SITE="$("$MLC_VENV/bin/python" -c 'import site; print(site.getsitepackages()[0])')"
 
-mkdir -p "$(dirname "$OUT")"
+mkdir -p "$(dirname "$OUT")" "$LOG_DIR"
 
-# Sync the patched model defs from the Windows tree into the WSL source tree
-# AND the wheel install (mlc-llm is a wheel here, not editable) — otherwise
-# the compile silently uses the stale wheel copy. Exactly the three files the
-# final 4B b2 build synced (scripts/build-webgpu-2048-b2.sh); the remaining
-# dirty file in mlc-llm/ (low_batch_specialization.py) is debug instrumentation.
+# Sync the patched model defs into the WSL source tree AND the wheel install
+# (mlc-llm is a wheel here, not editable) — otherwise the compile silently
+# uses the stale wheel copy. Prefer a patched checkout in the repo's
+# gitignored mlc-llm/ folder when present, otherwise use the already-patched
+# $MLC_LLM_SRC tree.
+if [ -f "$WIN/mlc-llm/python/mlc_llm/model/qwen3/qwen3_model.py" ]; then
+  SRC_TREE="$WIN/mlc-llm"
+else
+  SRC_TREE="$MLC_LLM_SRC"
+fi
 for rel in \
   python/mlc_llm/model/qwen3/qwen3_model.py \
   python/mlc_llm/model/qwen3/qwen3_loader.py \
   python/mlc_llm/compiler_pass/fuse_add_norm.py; do
-  cp "$WIN/mlc-llm/$rel" "$MLC_LLM_SRC/$rel"
-  cp "$WIN/mlc-llm/$rel" "$VENV/lib/python3.12/site-packages/${rel#python/}"
+  if [ "$SRC_TREE" != "$MLC_LLM_SRC" ]; then
+    cp "$SRC_TREE/$rel" "$MLC_LLM_SRC/$rel"
+  fi
+  cp "$SRC_TREE/$rel" "$SITE/${rel#python/}"
   echo "synced $rel"
 done
 
@@ -53,12 +59,12 @@ export TVM_SOURCE_DIR="$MLC_LLM_SRC/3rdparty/tvm"
 # relative path and fails with "Cannot find wasm_runtime.bc".
 export TVM_HOME="$TVM_SOURCE_DIR"
 
-"$VENV/bin/python" -m mlc_llm compile "$CONFIG" \
+"$MLC_VENV/bin/python" -m mlc_llm compile "$CONFIG" \
   --device webgpu \
-  -o "$OUT" 2>&1 | tee "/home/ksara/compile-${MODEL_ID}-${QUANT}-ctx${CTX_WINDOW}b${MAX_BATCH}.log"
+  -o "$OUT" 2>&1 | tee "$LOG_DIR/compile-${MODEL_ID}-${QUANT}-ctx${CTX_WINDOW}b${MAX_BATCH}.log"
 
 echo "COMPILE_EXIT=${PIPESTATUS[0]}"
 
 echo "==> verify metadata + debug strings"
-"$VENV/bin/python" "$WIN/scripts/verify-wasm-meta.py" "$OUT" --ctx "$CTX_WINDOW" --batch "$MAX_BATCH"
+"$MLC_VENV/bin/python" "$WIN/scripts/verify-wasm-meta.py" "$OUT" --ctx "$CTX_WINDOW" --batch "$MAX_BATCH"
 echo "BUILD_DONE ${OUT}"

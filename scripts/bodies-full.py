@@ -2,7 +2,7 @@
 """Print FULL bodies of failing-path funcs + all call sites of 1299."""
 import re, sys
 
-src = open("/home/ksara/regidx.wat", encoding="utf-8").read()
+src = open("/home/user/regidx.wat", encoding="utf-8").read()
 
 
 def body_of(fidx):

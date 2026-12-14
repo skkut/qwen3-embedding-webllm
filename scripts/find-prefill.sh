@@ -1,4 +1,4 @@
 #!/bin/bash
-grep -n '(export "prefill"' /home/ksara/baseline.wat
+grep -n '(export "prefill"' /home/user/baseline.wat
 echo ===
-grep -n '(export "prefill"' /home/ksara/r2c.wat
+grep -n '(export "prefill"' /home/user/r2c.wat

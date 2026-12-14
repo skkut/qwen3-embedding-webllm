@@ -10,7 +10,7 @@ Report table[2291] and table[2292] for each build.
 """
 import re
 
-for path in ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]:
+for path in ["/home/user/baseline.wat", "/home/user/r2c.wat"]:
     src = open(path, encoding="utf-8").read()
     print(f"=== {path} ===")
 

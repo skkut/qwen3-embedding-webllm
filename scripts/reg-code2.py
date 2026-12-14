@@ -2,7 +2,7 @@
 """Find ALL definitions of func $311 and the registration call site."""
 import re
 
-src = open("/home/ksara/base-orig.wat", encoding="utf-8").read()
+src = open("/home/user/base-orig.wat", encoding="utf-8").read()
 
 occ = [m.start() for m in re.finditer(r"\(func \$311", src)]
 print(f"occurrences of '(func $311': {occ}")

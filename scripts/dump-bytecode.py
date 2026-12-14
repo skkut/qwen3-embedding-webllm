@@ -3,7 +3,7 @@
 
 Runs the same compile pipeline as `mlc_llm compile` but with a custom
 build_func that stops at relax.build and writes the executable's disassembly
-to /home/ksara/bytecode-dump.txt.
+to /home/user/bytecode-dump.txt.
 """
 import json
 from pathlib import Path
@@ -18,8 +18,8 @@ from mlc_llm.quantization import QUANTIZATION
 from mlc_llm.support.auto_target import detect_target_and_host
 from tvm import relax
 
-CONFIG = "/home/ksara/dist/qwen3-embedding-4b-q4f16_1-MLC/mlc-chat-config.json"
-DUMP = Path("/home/ksara/bytecode-dump.txt")
+CONFIG = "/home/user/dist/qwen3-embedding-4b-q4f16_1-MLC/mlc-chat-config.json"
+DUMP = Path("/home/user/bytecode-dump.txt")
 
 config = json.load(open(CONFIG, encoding="utf-8"))
 quantization = QUANTIZATION["q4f16_1"]
@@ -50,7 +50,7 @@ compile_model(
     opt,
     build_func,
     system_lib_prefix="",
-    output=Path("/home/ksara/dist/libs/dump-only.wasm"),
+    output=Path("/home/user/dist/libs/dump-only.wasm"),
     overrides=ModelConfigOverride(),
     debug_dump=None,
 )

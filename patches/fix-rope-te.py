@@ -7,8 +7,8 @@ Applies to the source tree AND the venv site-packages copy.
 import sys
 
 PATHS = [
-    "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py",
-    "/home/ksara/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py",
+    "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py",
+    "/home/user/mlc-venv/lib/python3.12/site-packages/mlc_llm/model/qwen3/qwen3_model.py",
 ]
 
 # R1: drop the now-unused llama_rope_with_position_map import

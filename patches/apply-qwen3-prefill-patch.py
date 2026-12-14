@@ -7,7 +7,7 @@ changed under us.
 """
 import sys
 
-PATH = "/home/ksara/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
+PATH = "/home/user/mlc-llm-src/python/mlc_llm/model/qwen3/qwen3_model.py"
 
 with open(PATH, encoding="utf-8") as f:
     src = f.read()

@@ -14,7 +14,7 @@ Strategy:
 import struct
 import sys
 
-WASM = "/home/ksara/base-orig.wasm"
+WASM = "/home/user/base-orig.wasm"
 
 def read_leb(b, i):
     """unsigned LEB128"""

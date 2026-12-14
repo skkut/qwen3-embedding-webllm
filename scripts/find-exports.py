@@ -3,7 +3,7 @@
 import re
 import sys
 
-for path in ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]:
+for path in ["/home/user/baseline.wat", "/home/user/r2c.wat"]:
     src = open(path, encoding="utf-8").read()
     print(f"=== {path} ===")
     # exports in binaryen format: (export "name" (func $id))

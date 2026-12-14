@@ -3,7 +3,7 @@
 import re
 import sys
 
-wat = open("/home/ksara/r2c.wat", encoding="utf-8").read()
+wat = open("/home/user/r2c.wat", encoding="utf-8").read()
 
 
 def unescape(s):

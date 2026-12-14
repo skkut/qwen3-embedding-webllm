@@ -3,7 +3,7 @@
 stores the faddr (look for i32.store offset=32) — and any call sites."""
 import re
 
-src = open("/home/ksara/base-orig.wat", encoding="utf-8").read()
+src = open("/home/user/base-orig.wat", encoding="utf-8").read()
 
 start = src.find("(func $311", 4906000)  # the real definition at 26544514
 depth = 0

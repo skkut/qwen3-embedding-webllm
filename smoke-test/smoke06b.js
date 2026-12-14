@@ -1,4 +1,4 @@
-// Qwen3-Embedding-0.6B → web-llm 0.2.84 smoke test.
+// Qwen3-Embedding-0.6B → web-llm 0.2.89 smoke test (v0_2_87 wasm).
 //
 // Same checks as smoke8b.js against the 0.6B build, pointed at the HF repo
 // (the exact URLs the app uses — skkut/qwen3-embedding-0.6b-q4f16_1-MLC).
@@ -19,15 +19,15 @@
 //   3. the prefix never degrades the ranking vs the raw query,
 // and logs every cosine so the weaker absolute effect stays visible.
 //
-// Served from C:\Projects on :8912 (scripts/serve.ps1) — same-origin with
-// the app's ai-intelligence/node_modules web-llm bundle; the model itself
-// is fetched from HF.
+// Served from the repo's parent on :8912 (scripts/serve.ps1) — same-origin with
+// the repo's node_modules copy of @mlc-ai/web-llm; the model itself is
+// fetched from HF.
 
 import {
   CreateMLCEngine,
   deleteChatConfigInCache,
   deleteModelWasmInCache,
-} from "../../AI-Images-Browser/ai-intelligence/node_modules/@mlc-ai/web-llm/lib/index.js";
+} from "../node_modules/@mlc-ai/web-llm/lib/index.js";
 
 const BASE = "https://huggingface.co/skkut/qwen3-embedding-0.6b-q4f16_1-MLC/resolve/main";
 const MODEL_ID = "Qwen3-Embedding-0.6B-q4f16_1-MLC";
@@ -93,12 +93,12 @@ async function main() {
 
   log(`Loading web-llm bundle + wasm…  (model: ${MODEL_ID})`);
   log(`  model url : ${BASE}/`);
-  log(`  model lib : ${BASE}/qwen3-embedding-0.6b-q4f16_1-ctx2048_batch2-webgpu.wasm`);
+  log(`  model lib : ${BASE}/qwen3-embedding-0.6b-q4f16_1-ctx2048_batch2-webgpu-v0_2_87.wasm`);
 
   const record = {
     model: `${BASE}/`,
     model_id: MODEL_ID,
-    model_lib: `${BASE}/qwen3-embedding-0.6b-q4f16_1-ctx2048_batch2-webgpu.wasm`,
+    model_lib: `${BASE}/qwen3-embedding-0.6b-q4f16_1-ctx2048_batch2-webgpu-v0_2_87.wasm`,
     // Numeric enum value (ModelType.embedding === 1) — pipeline dispatch
     // in lib/index.js uses strict equality against the enum.
     model_type: 1,

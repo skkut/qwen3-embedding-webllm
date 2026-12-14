@@ -5,7 +5,7 @@ Elem may span many lines: "(elem (table $0) (i32.const OFF) func $a $b ...)".
 """
 import re
 
-for path in ["/home/ksara/baseline.wat", "/home/ksara/r2c.wat"]:
+for path in ["/home/user/baseline.wat", "/home/user/r2c.wat"]:
     src = open(path, encoding="utf-8").read()
     print(f"=== {path} ===")
     m = re.search(r"\(elem", src)

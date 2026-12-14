@@ -1,0 +1,286 @@
+--- a/python/mlc_llm/model/qwen3/qwen3_model.py
++++ b/python/mlc_llm/model/qwen3/qwen3_model.py
+@@ -6,9 +6,12 @@
+ from functools import partial
+ from typing import Any, Dict, Optional, Tuple  # noqa: UP035
+ 
++from tvm import te
+ from tvm.relax.frontend import nn
+ from tvm.relax.frontend.nn import Tensor, op
+-from tvm_tirx import tirx
++from tvm.s_tir import script as Ts
++from tvm_tirx import ir, tirx
++from tvm_tirx.script import tirx as T
+ 
+ from mlc_llm import op as op_ext
+ from mlc_llm.model.model_utils import index_last_token
+@@ -440,6 +443,66 @@
+         return nn.spec.ModuleSpec.from_raw(mod_spec, self)
+ 
+ 
++def _qwen3_rope_with_position_map(
++    theta: float,
++    head_dim: int,
++    num_q_heads: int,
++    num_kv_heads: int,
++    dtype: str,
++):
++    """RoPE (half-split pairing, theta=1e6) driven by an explicit position map.
++
++    Drop-in for ``tvm.relax.frontend.nn.llm.position_embedding.llama_rope_with_position_map``
++    with a call_tir-friendly signature: inputs ``(qkv, positions)`` first, outputs
++    ``(q, k, v)`` last, no trailing scalar. (The TVM helper carries an ``apply_rope``
++    parameter *after* its outputs, which relax.call_tir's DPS convention cannot
++    express — outputs must be a suffix of the params.)
++
++    Shapes: qkv [seq_len, h_q + 2 h_kv, head_dim]; positions [seq_len] int32.
++    ``v`` is passed through untouched. Math matches HF Qwen3RotaryEmbedding
++    (freq = theta ** (-(2d % head_dim) / head_dim), rotate_half pairing).
++    """
++    fused_heads = num_q_heads + num_kv_heads * 2
++    scale = tirx.const(1.0, "float32")
++
++    def _rope(x, s, h, d, pos):
++        freq = pos * scale / tirx.power(
++            theta, d * 2 % head_dim / tirx.const(head_dim, "float32")
++        )
++        freq_var = tirx.Var("freq", "float32")
++        cos = tirx.cos(freq_var).astype("float32") * x[s, h, d].astype("float32")
++        sin = tirx.sin(freq_var).astype("float32") * tirx.if_then_else(
++            d < head_dim // 2,
++            -x[s, h, d + head_dim // 2],
++            x[s, h, d - head_dim // 2],
++        ).astype("float32")
++        expr = (cos + sin).astype(dtype)
++        return tirx.Let(freq_var, freq, expr)
++
++    seq_len = T.dynamic("seq_len", "int32")
++
++    @Ts.function
++    def qwen3_embed_fused_rope(  # pylint: disable=too-many-locals
++        qkv: T.Tensor((seq_len, fused_heads, head_dim), dtype),
++        position_map: T.Tensor((seq_len,), "int32"),
++        q: T.Tensor((seq_len, num_q_heads, head_dim), dtype),
++        k: T.Tensor((seq_len, num_kv_heads, head_dim), dtype),
++        v: T.Tensor((seq_len, num_kv_heads, head_dim), dtype),
++    ):
++        T.func_attr({"op_pattern": 8, "tirx.noalias": True})
++        for iters in T.grid(seq_len, fused_heads, head_dim):
++            with Ts.sblock("qwen3_fused_rope"):
++                s, h, d = Ts.axis.remap("SSS", iters)
++                if h < num_q_heads:
++                    q[s, h, d] = _rope(qkv, s, h, d, position_map[s])
++                elif h < num_q_heads + num_kv_heads:
++                    k[s, h - num_q_heads, d] = _rope(qkv, s, h, d, position_map[s])
++                else:
++                    v[s, h - (num_q_heads + num_kv_heads), d] = qkv[s, h, d]
++
++    return qwen3_embed_fused_rope
++
++
+ class Qwen3EmbeddingModel(Qwen3LMHeadModel):
+     """Qwen3 model for embedding inference.
+ 
+@@ -448,6 +511,15 @@
+     Only compiled when using the "qwen3-embedding" model type.
+     """
+ 
++    def __init__(self, config: Qwen3Config):
++        # The embedding model never computes logits, so the LM head is always
++        # tied to the embedding table. Qwen3-Embedding-8B declares
++        # tie_word_embeddings=false yet ships no lm_head.weight, so building an
++        # untied head would make conversion demand a parameter the checkpoint
++        # does not contain.
++        config.tie_word_embeddings = True
++        super().__init__(config)
++
+     def prefill_to_last_hidden_states(self, input_embed: Tensor, paged_kv_cache: PagedKVCache):
+         op_ext.configure()
+         hidden_states = self.model(input_embed, paged_kv_cache)
+@@ -472,6 +544,172 @@
+         hidden_states = self.model(input_embeds, paged_kv_cache)
+         return hidden_states, paged_kv_cache
+ 
++    def prefill(self, input_ids: Tensor, attention_mask: Tensor):
++        """Web-style batched prefill for web-llm's EmbeddingPipeline.
++
++        Runs the full transformer over the whole batch without a paged KV
++        cache, applies last-token pooling + L2 normalization, and returns
++        ``[b, s, hidden]`` with the pooled vector at token position 0
++        (web-llm's JS reads only ``output[:, 0, :]``).
++
++        ``attention_mask`` follows the web-llm convention: 1 for real tokens,
++        0 for right-side padding. Per-token positions are the clamped arange
++        ``mask[i, j] ? j : 0`` (web-llm always pads right, so real token j
++        sits at index j; padding tokens get 0 and their rows are never read).
++        The pooled index is ``sum(mask, axis=1) - 1``, the last real token.
++
++        NOTE: positions are computed DIRECTLY from the mask — no
++        ``cumsum(mask)`` intermediate. A cumsum result is a dead single-use
++        [b,s]->[b,s] buffer that the Relax VM memory planner reuses as the
++        positions output storage, aliasing the kernel's input/output wasm
++        pointers; tvmjs then binds the same GPU buffer read-write AND
++        read-only in one dispatch, which WebGPU rejects
++        ("usage includes writable usage and another usage in the same
++        synchronization scope"). Input buffers (the mask) are caller-owned
++        and never enter the storage pool, so reading the mask directly is
++        alias-free by construction.
++        """
++        b, s = input_ids.shape
++        hidden = self.model.embed_tokens(input_ids)  # [b, s, hidden_size]
++
++        # [b, s] int32: per-token positions (clamped at 0 for empty rows).
++        def _rope_positions(mask: te.Tensor, batch_size, seq_len):
++            return te.compute(
++                (batch_size, seq_len),
++                # index var j is int64 in this tvm; the rope expects int32,
++                # so cast the value explicitly (buffer indexing is dtype-agnostic).
++                lambda i, j: tirx.if_then_else(
++                    mask[i, j] == 0,
++                    ir.IntImm("int32", 0),
++                    j.astype("int32"),
++                ),
++                name="rope_positions",
++            )
++
++        positions = op.tensor_expr_op(
++            _rope_positions, name_hint="rope_positions", args=[attention_mask, b, s]
++        )
++
++        # [b, 1, s, s] attention mask: min_value where blocked (padding or
++        # future tokens, causal), max_value where allowed. Finite extremes,
++        # not +/-inf, so that softmax over a fully-blocked row is uniform
++        # rather than NaN.
++        def _attention_mask(mask: te.Tensor, zero, batch_size, seq_len):
++            return te.compute(
++                (batch_size, 1, seq_len, seq_len),
++                lambda b_, _, i, j: tirx.if_then_else(
++                    j > i,
++                    tirx.min_value(ty=self.dtype),
++                    tirx.if_then_else(
++                        tirx.any(mask[b_, i] == zero, mask[b_, j] == zero),
++                        tirx.min_value(ty=self.dtype),
++                        tirx.max_value(ty=self.dtype),
++                    ),
++                ),
++                name="attention_mask_prefill",
++            )
++
++        mask_2d = op.tensor_expr_op(
++            _attention_mask,
++            name_hint="attention_mask_prefill",
++            args=[attention_mask, ir.IntImm("int32", 0), b, s],
++        )
++
++        # Full-sequence pass over the decoder layers (no KV cache).
++        for layer in self.model.layers:
++            residual = hidden
++            h = layer.input_layernorm(hidden)
++            attn = layer.self_attn
++            d, h_q, h_kv = self.head_dim, attn.num_attention_heads, attn.num_key_value_heads
++
++            qkv = attn.c_attn(h)  # [b, s, (2 h_kv + h_q) d]
++            qkv = op.reshape(qkv, [b, s, h_q + h_kv + h_kv, d])
++            q, k, v = op.split(qkv, [h_q, h_q + h_kv], axis=2)
++            q = attn.q_norm(q)
++            k = attn.k_norm(k)
++
++            # RoPE with per-token positions. The TIR helper is per-row, so
++            # flatten [b, s, ...] -> [b*s, ...] with a flattened position map.
++            fused = op.concat([q, k, v], dim=2)  # [b, s, h_q + 2 h_kv, d]
++            fused_flat = op.reshape(fused, [b * s, h_q + h_kv + h_kv, d])
++            positions_flat = op.reshape(positions, [b * s])
++            q, k, v = op.tensor_ir_op(
++                _qwen3_rope_with_position_map(
++                    theta=self.rope_theta,
++                    head_dim=d,
++                    num_q_heads=h_q,
++                    num_kv_heads=h_kv,
++                    dtype=self.dtype,
++                ),
++                "qwen3_rope_prefill",
++                args=[fused_flat, positions_flat],
++                out=(
++                    Tensor.placeholder((b * s, h_q, d), self.dtype),
++                    Tensor.placeholder((b * s, h_kv, d), self.dtype),
++                    Tensor.placeholder((b * s, h_kv, d), self.dtype),
++                ),
++            )
++            q = op.reshape(q, [b, s, h_q, d])
++            k = op.reshape(k, [b, s, h_kv, d])
++            v = op.reshape(v, [b, s, h_kv, d])
++
++            # Mask-aware attention via generic matmul path (no paged KV
++            # kernel, works on any target incl. webgpu).
++            q = op.permute_dims(q, [0, 2, 1, 3])  # [b, h_q, s, d]
++            k = op.permute_dims(k, [0, 2, 1, 3])  # [b, h_kv, s, d]
++            v = op.permute_dims(v, [0, 2, 1, 3])
++            k = op.repeat(k, h_q // h_kv, axis=1)
++            v = op.repeat(v, h_q // h_kv, axis=1)
++            attn_weights = op.matmul(
++                q, op.permute_dims(k, [0, 1, 3, 2]), out_dtype=self.dtype
++            ) * (d**-0.5)
++            attn_weights = op.minimum(attn_weights, mask_2d)
++            attn_weights = op.softmax(attn_weights.astype("float32"), axis=-1).astype(self.dtype)
++            output = op.matmul(attn_weights, v)  # [b, h_q, s, d]
++            output = op.permute_dims(output, [0, 2, 1, 3])  # [b, s, h_q, d]
++            h = attn.o_proj(op.reshape(output, [b, s, h_q * d]))
++            hidden = residual + h
++
++            residual = hidden
++            h = layer.post_attention_layernorm(hidden)
++            hidden = residual + layer.mlp(h)
++
++        hidden = self.model.norm(hidden)  # [b, s, hidden_size]
++
++        # Last-token pooling: the last real token of each row is
++        # sum(mask) - 1 (clamped at 0 for empty rows). A [b]-shaped vector,
++        # not a [b,s] scan — different storage size, so the pool kernel's
++        # output can never alias an input (same reasoning as rope_positions).
++        last_idx = op.sum(attention_mask, axis=1)  # [b] int32
++
++        def _pool(h: te.Tensor, last: te.Tensor):
++            batch_size, seq_len, dim = h.shape
++            return te.compute(
++                (batch_size, dim),
++                lambda i, k: h[i, tirx.if_then_else(last[i] < 1, 0, last[i] - 1), k],
++                name="index_last_token",
++            )
++
++        pooled = op.tensor_expr_op(_pool, name_hint="index_last_token", args=[hidden, last_idx])
++        pooled_f32 = pooled.astype("float32")
++        # L2-normalized [b, hidden_size], kept in float32: web-llm's
++        # EmbeddingPipeline reads the prefill output via Tensor.toArray(),
++        # which supports float32 only ("Unsupported data type float16").
++        pooled = op.divide(
++            pooled_f32, op.sqrt(op.sum(pooled_f32 * pooled_f32, axis=-1, keepdims=True))
++        )
++
++        # web-llm reads output[:, 0, :]; put the pooled vector there, zeros elsewhere.
++        def _place(p: te.Tensor, batch_size, seq_len):
++            dim = p.shape[1]
++            return te.compute(
++                (batch_size, seq_len, dim),
++                lambda i, j, k: tirx.if_then_else(j == 0, p[i, k], p[i, k] * 0),
++                name="embedding_output",
++            )
++
++        return op.tensor_expr_op(_place, name_hint="embedding_output", args=[pooled, b, s])
++
+     def get_default_spec(self):
+         mod_spec = {
+             "embed": {
+@@ -524,5 +762,13 @@
+                     "effect_mode": "none",
+                 },
+             },
++            "prefill": {
++                "input_ids": nn.spec.Tensor(["batch_size", "seq_len"], "int32"),
++                "attention_mask": nn.spec.Tensor(["batch_size", "seq_len"], "int32"),
++                "$": {
++                    "param_mode": "packed",
++                    "effect_mode": "none",
++                },
++            },
+         }
+         return nn.spec.ModuleSpec.from_raw(mod_spec, self)

@@ -8,14 +8,14 @@
 # Runs INSIDE WSL2. Output goes to dist/libs/...-v2.wasm (not the deployed
 # name); copy/deploy is a deliberate separate step.
 #
-# Usage: wsl -e bash /mnt/c/Projects/Qwen3-Embedding-WebLLM/scripts/build-webgpu-real.sh
+# Usage: wsl -e bash <repo>/scripts/build-webgpu-real.sh
 set -euo pipefail
-VENV=/home/ksara/mlc-venv
-CONFIG=/home/ksara/dist/qwen3-embedding-4b-q4f16_1-MLC/mlc-chat-config.json
-OUT=/home/ksara/dist/libs/qwen3-embedding-4b-q4f16_1-ctx1024_batch8-webgpu-v2.wasm
-MLC_LLM_SRC=/home/ksara/mlc-llm-src
-EMSDK=/home/ksara/emsdk
-WIN=/mnt/c/Projects/Qwen3-Embedding-WebLLM
+VENV=$HOME/mlc-venv
+CONFIG=$HOME/dist/qwen3-embedding-4b-q4f16_1-MLC/mlc-chat-config.json
+OUT=$HOME/dist/libs/qwen3-embedding-4b-q4f16_1-ctx1024_batch8-webgpu-v2.wasm
+MLC_LLM_SRC=$HOME/mlc-llm-src
+EMSDK=$HOME/emsdk
+WIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
 # Sync the real def + fusion fix from the Windows source tree into the WSL
 # source tree AND the wheel install (mlc-llm is a wheel here, not editable).
@@ -33,6 +33,6 @@ export TVM_HOME="$TVM_SOURCE_DIR"
 
 "$VENV/bin/python" -m mlc_llm compile "$CONFIG" \
   --device webgpu \
-  -o "$OUT" 2>&1 | tee /home/ksara/compile-webgpu-v2.log
+  -o "$OUT" 2>&1 | tee $HOME/compile-webgpu-v2.log
 
 echo "COMPILE_EXIT=${PIPESTATUS[0]}"

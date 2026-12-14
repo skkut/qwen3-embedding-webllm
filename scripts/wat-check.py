@@ -3,7 +3,7 @@
 internal dispatch, absolute index) and the start-fn registration shape."""
 import re
 
-src = open("/home/ksara/base-orig.wat", encoding="utf-8").read()
+src = open("/home/user/base-orig.wat", encoding="utf-8").read()
 
 
 def body_of(fidx):

@@ -1,6 +1,6 @@
 # web-llm 0.2.84 diagnostic instrumentation (installed copy)
 
-**Applies to:** `C:\Projects\AI-Images-Browser\ai-intelligence\node_modules\@mlc-ai\web-llm\lib\index.js`
+**Applies to:** `<app-repo>\node_modules\@mlc-ai\web-llm\lib\index.js`
 **Added:** 2026-08-14 (file mtime 13:44) during the ctx-2048 / grid-cap / buffer-cap debugging.
 **Status:** still installed as of 2026-08-16; **NOT functional** — pure console diagnostics.
 **Fragility:** node_modules is untracked — a fresh `npm ci`/reinstall silently reverts these edits. Nothing at runtime depends on them; only the diagnosis playbook's error-signature map (`[QUIT]`, `PROC_EXIT`, `FDWRITE`) does.
@@ -35,7 +35,7 @@ There are **4 edits, all inside the three bundled emscripten `requireLib*` runti
 
 ## Re-apply after a fresh install
 
-`npm ci` in `ai-intelligence/` → then hand-apply the three snippet blocks above (they are the complete change set; the giant emscripten lines are otherwise untouched). Verify: `Select-String '\[QUIT\]|PROC_EXIT|FDWRITE' ai-intelligence\node_modules\@mlc-ai\web-llm\lib\index.js` → 3+ hits; and the chunk check: `Select-String '\[QUIT\]' dist\assets\*.js` after the next `npm run build` (worker + lib chunks should both carry it).
+`npm ci` in the app repo → then hand-apply the three snippet blocks above (they are the complete change set; the giant emscripten lines are otherwise untouched). Verify: `Select-String '\[QUIT\]|PROC_EXIT|FDWRITE' node_modules\@mlc-ai\web-llm\lib\index.js` → 3+ hits; and the chunk check: `Select-String '\[QUIT\]' dist\assets\*.js` after the next `npm run build` (worker + lib chunks should both carry it).
 
 ## Should it ship?
 
